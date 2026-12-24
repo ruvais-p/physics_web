@@ -104,7 +104,7 @@ export default function Footer({ initialProgrammes }: FooterProps = {}) {
                 { label: 'About Department', href: '/about' },
                 { label: 'Faculty & Scholars', href: '/people' },
                 { label: 'Research & Labs', href: '/research' },
-                { label: 'Facilities', href: '/facilities' },
+                { label: 'Key Facilities', href: '/facilities' },
                 { label: 'Associated Centres', href: '/centres' },
                 { label: 'Department Library', href: '/library' },
                 { label: 'Global Alumni', href: '/alumni' },
