@@ -38,6 +38,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import EntityGallerySection, {
+  type QueuedGalleryImage,
+  uploadQueuedGalleryImages,
+} from '@/components/EntityGallerySection';
 
 interface FacultyOption {
   id: string;
@@ -74,6 +78,7 @@ export default function CentreManagementSection() {
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeCurrentImage, setRemoveCurrentImage] = useState(false);
+  const [galleryFiles, setGalleryFiles] = useState<QueuedGalleryImage[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,6 +233,7 @@ export default function CentreManagementSection() {
     });
     setImagePreview(null);
     setRemoveCurrentImage(false);
+    setGalleryFiles([]);
     setError(null);
     setIsModalOpen(true);
   };
@@ -244,6 +250,7 @@ export default function CentreManagementSection() {
     });
     setImagePreview(centre.image || null);
     setRemoveCurrentImage(false);
+    setGalleryFiles([]);
     setError(null);
     setIsModalOpen(true);
   };
@@ -325,8 +332,18 @@ export default function CentreManagementSection() {
         throw new Error(errJson.error || 'Failed to save associated centre.');
       }
 
+      const savedData = await res.json().catch(() => ({}));
+      const savedCentreId = isEdit ? editingCentre?.id : savedData?.centre?.id;
+      if (savedCentreId && galleryFiles.length > 0) {
+        const galleryErr = await uploadQueuedGalleryImages('centres', savedCentreId, galleryFiles);
+        if (galleryErr) {
+          alert(`Centre details saved, but gallery photos failed to upload: ${galleryErr}`);
+        }
+      }
+
       setSuccessMsg(isEdit ? 'Centre updated successfully.' : 'New centre created successfully.');
       setTimeout(() => setSuccessMsg(null), 3000);
+      setGalleryFiles([]);
       setIsModalOpen(false);
       fetchData();
     } catch (err) {
@@ -796,6 +813,17 @@ export default function CentreManagementSection() {
                 })}
               </div>
             </div>
+
+            {/* Centre Photo Gallery */}
+            <EntityGallerySection
+              entityId={editingCentre ? editingCentre.id : null}
+              entityType="centres"
+              title="Centre Photo Gallery"
+              createButtonLabel="Create Centre"
+              updateButtonLabel="Update Centre"
+              queuedFiles={galleryFiles}
+              setQueuedFiles={setGalleryFiles}
+            />
 
             <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
               <Button

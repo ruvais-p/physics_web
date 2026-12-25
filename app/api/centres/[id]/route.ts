@@ -7,6 +7,7 @@ import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { deleteUploadedFile } from '@/lib/file-security';
+import { cleanupEntityGalleryFiles } from '@/lib/entity-gallery';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const CENTRES_IMAGES_DIR = path.join(process.cwd(), 'public', 'uploads', 'centres');
@@ -41,6 +42,7 @@ export async function GET(
             },
           },
         },
+        images: { orderBy: { sortOrder: 'asc' } },
       },
     });
 
@@ -190,6 +192,7 @@ export async function DELETE(
       await deleteUploadedFile(existing.image, 'centres').catch(() => {});
     }
 
+    await cleanupEntityGalleryFiles('centres', id);
     await prisma.associatedCentre.delete({ where: { id } });
 
     revalidatePublicPages();

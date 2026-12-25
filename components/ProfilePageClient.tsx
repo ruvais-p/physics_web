@@ -488,30 +488,30 @@ export default function ProfilePageClient({ person }: { person: ProfilePerson | 
                 </div>
                 {facultyProjects.length > 0 ? (
                   <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-xs">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse min-w-[920px] table-fixed">
                       <thead>
                         <tr className="bg-oxford text-white text-xs uppercase tracking-wider font-bold">
-                          <th className="py-4 px-5">Project Title &amp; Details</th>
-                          <th className="py-4 px-4 whitespace-nowrap">Agency &amp; Status</th>
-                          <th className="py-4 px-4 whitespace-nowrap">Role</th>
-                          <th className="py-4 px-4 whitespace-nowrap">Duration</th>
-                          <th className="py-4 px-4 whitespace-nowrap">Grant Amount</th>
+                          <th className="py-4 px-5 w-auto">Project Title &amp; Details</th>
+                          <th className="py-4 px-4 w-52">Agency &amp; Status</th>
+                          <th className="py-4 px-4 w-44 whitespace-nowrap">Role</th>
+                          <th className="py-4 px-4 w-28 whitespace-nowrap">Duration</th>
+                          <th className="py-4 px-4 w-32 whitespace-nowrap">Grant Amount</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
                         {facultyProjects.map((proj, idx: number) => (
                           <tr key={proj.id || idx} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="py-4 px-5 space-y-1.5 align-top min-w-[280px]">
-                              <div className="font-bold text-oxford text-base leading-snug">
+                            <td className="py-4 px-5 space-y-2 align-top">
+                              <div className="font-bold text-oxford text-base leading-snug break-words">
                                 {proj.title}
                               </div>
                               {proj.description && (
-                                <p className="text-xs text-slate-600 leading-relaxed">
+                                <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed break-words">
                                   {proj.description}
                                 </p>
                               )}
                               {proj.otherFaculty && (
-                                <div className="text-xs text-slate-700 bg-slate-100 px-2.5 py-1 rounded border border-slate-200 inline-block">
+                                <div className="text-xs text-slate-700 bg-slate-100 px-2.5 py-1 rounded border border-slate-200 inline-block max-w-full break-words">
                                   <span className="font-semibold text-oxford">Co-Faculty:</span> {proj.otherFaculty}
                                 </div>
                               )}
@@ -529,14 +529,14 @@ export default function ProfilePageClient({ person }: { person: ProfilePerson | 
                                 </div>
                               )}
                             </td>
-                            <td className="py-4 px-4 align-top whitespace-nowrap space-y-1.5">
+                            <td className="py-4 px-4 align-top space-y-1.5">
                               {proj.agency && (
-                                <div className="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded inline-block border border-slate-200">
+                                <div className="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded inline-block border border-slate-200 leading-snug max-w-full break-words">
                                   {proj.agency}
                                 </div>
                               )}
                               <div>
-                                <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded uppercase tracking-wider ${proj.status === 'Ongoing'
+                                <span className={`inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded uppercase tracking-wider ${proj.status === 'Ongoing'
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                   : 'bg-blue-100 text-blue-800 border border-blue-200'
                                   }`}>
@@ -544,7 +544,7 @@ export default function ProfilePageClient({ person }: { person: ProfilePerson | 
                                 </span>
                               </div>
                             </td>
-                            <td className="py-4 px-4 align-top whitespace-nowrap text-xs font-semibold text-slate-800">
+                            <td className="py-4 px-4 align-top text-xs font-semibold text-slate-800 leading-snug break-words">
                               {proj.role || 'Principal Investigator'}
                             </td>
                             <td className="py-4 px-4 align-top whitespace-nowrap text-xs text-slate-600">

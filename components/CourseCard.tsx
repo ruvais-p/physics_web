@@ -131,11 +131,6 @@ export default function CourseCard({ course, heroImage }: CourseCardProps) {
                   className="bg-white border border-gray-200 rounded-lg p-6 sm:p-7 flex flex-col justify-between space-y-6 hover:shadow-xs transition-shadow duration-200"
                 >
                   <div className="space-y-2">
-                    {/* Small gray label at the top */}
-                    <span className="text-xs font-medium uppercase tracking-wider text-gray-500 block">
-                      Stage {idx + 1}
-                    </span>
-
                     {/* Title */}
                     <h3 className="font-serif text-lg sm:text-xl text-gray-900 font-normal">
                       {displayYear}

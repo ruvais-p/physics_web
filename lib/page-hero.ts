@@ -18,8 +18,8 @@ export const DEFAULT_PAGE_HEROES: Record<string, PageHeroConfig> = {
   },
   people: {
     pageKey: 'people',
-    pageName: 'Faculty & Scholars',
-    title: 'FACULTY & SCHOLARS',
+    pageName: 'People',
+    title: 'PEOPLE',
     subtitle: '',
     image: '/faculty.png',
   },

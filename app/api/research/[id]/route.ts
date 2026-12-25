@@ -6,6 +6,7 @@ import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { cleanupEntityGalleryFiles } from '@/lib/entity-gallery';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const LAB_IMAGES_DIR = path.join(process.cwd(), 'public', 'uploads', 'research-labs');
@@ -57,6 +58,7 @@ export async function GET(
             },
           },
         },
+        images: { orderBy: { sortOrder: 'asc' } },
       },
     });
 
@@ -135,25 +137,8 @@ export async function PUT(
       newImagePath = relativePath;
     }
 
-    let facultyConnectDisconnect: any = {};
-    if (facultyIdsStr !== null) {
-      const facultyIds: string[] = JSON.parse(facultyIdsStr);
-      facultyConnectDisconnect = {
-        faculties: {
-          set: facultyIds.map((fId) => ({ id: fId })),
-        },
-      };
-    }
-
-    let studentConnectDisconnect: any = {};
-    if (studentIdsStr !== null) {
-      const studentIds: string[] = JSON.parse(studentIdsStr);
-      studentConnectDisconnect = {
-        students: {
-          set: studentIds.map((sId) => ({ uid: sId })),
-        },
-      };
-    }
+    const facultyIds: string[] | null = facultyIdsStr !== null ? (JSON.parse(facultyIdsStr) as string[]) : null;
+    const studentIds: string[] | null = studentIdsStr !== null ? (JSON.parse(studentIdsStr) as string[]) : null;
 
     const updatedLab = await prisma.researchLab.update({
       where: { id },
@@ -162,8 +147,16 @@ export async function PUT(
         category: category ? category.trim() : existingLab.category,
         description: description ? description.trim() : existingLab.description,
         image: newImagePath,
-        ...facultyConnectDisconnect,
-        ...studentConnectDisconnect,
+        ...(facultyIds !== null && {
+          faculties: {
+            set: facultyIds.map((fId) => ({ id: fId })),
+          },
+        }),
+        ...(studentIds !== null && {
+          students: {
+            set: studentIds.map((sId) => ({ uid: sId })),
+          },
+        }),
       },
       include: {
         faculties: {
@@ -213,6 +206,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Research laboratory not found' }, { status: 404 });
     }
 
+    await cleanupEntityGalleryFiles('research', id);
     await prisma.researchLab.delete({ where: { id } });
 
     revalidatePublicPages();

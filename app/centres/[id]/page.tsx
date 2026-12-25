@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Hero from '@/components/Hero';
 import FacultyCard from '@/components/FacultyCard';
+import PhotoGallerySection, { type PublicGalleryImage } from '@/components/PhotoGallerySection';
 import {
   Building2,
   Users,
@@ -45,6 +46,7 @@ interface CentreDetailData {
   image?: string | null;
   website?: string | null;
   faculties?: FacultyAssociated[];
+  images?: PublicGalleryImage[];
 }
 
 function renderMarkdown(md: string) {
@@ -73,6 +75,15 @@ export default async function CentreDetailPage({ params }: PageProps) {
             designation: true,
             department: true,
             documents: { select: { image: true } },
+          },
+        },
+        images: {
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            id: true,
+            imagePath: true,
+            sortOrder: true,
+            caption: true,
           },
         },
       },
@@ -144,22 +155,24 @@ export default async function CentreDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Faculty In-Charge / Coordinators */}
+          {/* Centre Photo Gallery */}
+          <PhotoGallerySection
+            title="Centre Photo Gallery"
+            itemTitle={centre.name}
+            images={centre.images}
+          />
+
+          {/* Members */}
           {faculties.length > 0 && (
             <div className="space-y-8">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <div className="flex items-center gap-3">
-                  <Users className="w-6 h-6 text-oxford" />
-                  <h2 className="font-serif text-2xl sm:text-3xl font-extrabold text-oxford">
-                    Faculty In-Charge &amp; Coordinators
-                  </h2>
-                </div>
-                <span className="text-xs font-mono font-bold text-oxford bg-oxford/10 px-3.5 py-1.5 rounded-full">
-                  {faculties.length} Coordinator{faculties.length > 1 ? 's' : ''}
-                </span>
+              <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
+                <Users className="w-6 h-6 text-oxford" />
+                <h2 className="font-serif text-2xl sm:text-3xl font-extrabold text-oxford">
+                  Members
+                </h2>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-10 font-sans">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-6 font-sans">
                 {faculties.map((fac) => {
                   const person: FacultyMember = {
                     id: fac.id,
@@ -179,7 +192,7 @@ export default async function CentreDetailPage({ params }: PageProps) {
 
                   return (
                     <Link key={fac.id} href={`/people/${fac.id}`} className="block h-full">
-                      <FacultyCard person={person} />
+                      <FacultyCard person={person} compact />
                     </Link>
                   );
                 })}
@@ -187,21 +200,14 @@ export default async function CentreDetailPage({ params }: PageProps) {
             </div>
           )}
 
-          {/* Quick Navigation Links */}
-          <div className="pt-8 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 font-sans">
+          {/* Back to All Associated Centres */}
+          <div className="pt-8 border-t border-slate-200 flex items-center justify-start font-sans">
             <Link
               href="/centres"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-oxford hover:text-cyan-accent transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#002147] text-[#002147] hover:text-white border border-slate-200 hover:border-[#002147] text-sm font-semibold shadow-xs transition-all duration-200 group"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Explore all associated centres</span>
-            </Link>
-            <Link
-              href="/people"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-dark hover:text-cyan-accent transition-colors"
-            >
-              <span>View all department faculty &amp; scholars</span>
-              <ArrowLeft className="w-4 h-4 rotate-180" />
+              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+              <span>View All Associated Centres</span>
             </Link>
           </div>
         </div>

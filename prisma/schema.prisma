@@ -42,18 +42,33 @@ model Notification {
 }
 
 model ResearchLab {
-  id          String    @id @default(uuid())
+  id          String             @id @default(uuid())
   name        String
-  category    String?   @default("Experimental")
-  description String    @db.Text
+  category    String?            @default("Experimental")
+  description String             @db.Text
   image       String?
-  sortOrder   Int       @default(0)
-  faculties   Faculty[]        @relation("FacultyResearchLabs")
-  students    FacultyStudent[] @relation("StudentResearchLabs")
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  sortOrder   Int                @default(0)
+  faculties   Faculty[]          @relation("FacultyResearchLabs")
+  students    FacultyStudent[]   @relation("StudentResearchLabs")
+  images      ResearchLabImage[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   @@index([sortOrder, createdAt(sort: Desc)])
+}
+
+model ResearchLabImage {
+  id        Int         @id @default(autoincrement())
+  labId     String      @map("lab_id")
+  imagePath String      @map("image_path")
+  sortOrder Int         @default(0) @map("sort_order")
+  caption   String?     @map("caption")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  lab ResearchLab @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@index([labId, sortOrder])
+  @@map("research_lab_images")
 }
 
 model Facility {
@@ -64,24 +79,54 @@ model Facility {
   sortOrder   Int              @default(0)
   faculties   Faculty[]        @relation("FacultyFacilities")
   students    FacultyStudent[] @relation("StudentFacilities")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@index([sortOrder, createdAt(sort: Desc)])
-}
-
-model AssociatedCentre {
-  id          String           @id @default(uuid())
-  name        String
-  description String           @db.Text
-  image       String?
-  website     String?
-  sortOrder   Int              @default(0)
-  faculties   Faculty[]        @relation("FacultyAssociatedCentres")
+  images      FacilityImage[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
   @@index([sortOrder, createdAt(sort: Desc)])
+}
+
+model FacilityImage {
+  id         Int      @id @default(autoincrement())
+  facilityId String   @map("facility_id")
+  imagePath  String   @map("image_path")
+  sortOrder  Int      @default(0) @map("sort_order")
+  caption    String?  @map("caption")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, sortOrder])
+  @@map("facility_images")
+}
+
+model AssociatedCentre {
+  id          String                  @id @default(uuid())
+  name        String
+  description String                  @db.Text
+  image       String?
+  website     String?
+  sortOrder   Int                     @default(0)
+  faculties   Faculty[]               @relation("FacultyAssociatedCentres")
+  images      AssociatedCentreImage[]
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  @@index([sortOrder, createdAt(sort: Desc)])
+}
+
+model AssociatedCentreImage {
+  id        Int              @id @default(autoincrement())
+  centreId  String           @map("centre_id")
+  imagePath String           @map("image_path")
+  sortOrder Int              @default(0) @map("sort_order")
+  caption   String?          @map("caption")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  centre AssociatedCentre @relation(fields: [centreId], references: [id], onDelete: Cascade)
+
+  @@index([centreId, sortOrder])
+  @@map("associated_centre_images")
 }
 
 model Faculty {

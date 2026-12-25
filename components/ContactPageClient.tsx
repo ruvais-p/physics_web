@@ -15,6 +15,10 @@ import {
   ArrowUpRight,
   AlertCircle,
   LoaderCircle,
+  Plane,
+  TrainFront,
+  TramFront,
+  BusFront,
 } from 'lucide-react';
 
 const INITIAL_FORM_DATA = {
@@ -78,10 +82,10 @@ export default function ContactPageClient({
         bgImage={heroData?.image || '/campus.jpg'}
       />
 
-      <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 mt-10 sm:mt-12 space-y-12">
+      <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 mt-10 sm:mt-12 space-y-6">
 
         {/* 1. Top Contact Info Strip (Pill Cards) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* General Office */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-sm flex items-start gap-4 hover:shadow-md transition-shadow">
             <div className="w-12 h-12 rounded-2xl bg-oxford/10 text-oxford flex items-center justify-center shrink-0">
@@ -124,11 +128,11 @@ export default function ContactPageClient({
         </div>
 
         {/* 2. Main Grid: Inquiry Form (Left) & Department Address + Map (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
           {/* Left Column: Online Inquiry Form */}
           <div className="lg:col-span-7">
-            <div className="bg-white p-5 sm:p-10 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-6 sm:space-y-8">
+            <div className="h-full bg-white p-5 sm:p-10 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-6 sm:space-y-8">
               <div className="space-y-2">
                 <div className="text-xs font-bold uppercase tracking-widest text-cyan-dark flex items-center gap-1.5">
                   <MessageSquare className="w-4 h-4 text-cyan-accent" />
@@ -291,8 +295,8 @@ export default function ContactPageClient({
           </div>
 
           {/* Right Column: Department Address & Interactive Google Map */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white p-8 sm:p-10 rounded-3xl border border-slate-200/90 shadow-sm space-y-7">
+          <div className="lg:col-span-5">
+            <div className="h-full bg-white p-8 sm:p-10 rounded-3xl border border-slate-200/90 shadow-sm flex flex-col gap-7">
 
               <div className="space-y-1.5">
                 <div className="text-xs font-bold uppercase tracking-widest text-cyan-dark flex items-center gap-1.5">
@@ -341,7 +345,7 @@ export default function ContactPageClient({
               </div>
 
               {/* Embedded Google Map */}
-              <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="pt-4 border-t border-slate-100 space-y-3 flex flex-1 flex-col">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                     <Compass className="w-3.5 h-3.5 text-cyan-dark" />
@@ -358,7 +362,7 @@ export default function ContactPageClient({
                   </a>
                 </div>
 
-                <div className="w-full h-64 sm:h-72 rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative">
+                <div className="w-full min-h-64 sm:min-h-72 flex-1 rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative">
                   <iframe
                     title="Department of Physics CUSAT Google Map Location"
                     src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3928.6534591461974!2d76.32483837494498!3d10.04543949006198!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3b080c361eb00001%3A0xe54e60e81c00fdfb!2sDepartment%20of%20Physics%2C%20CUSAT!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
@@ -375,6 +379,41 @@ export default function ContactPageClient({
             </div>
           </div>
 
+        </div>
+
+        {/* 3. How to Reach */}
+        <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-4">
+          <div>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">How to Reach CUSAT</span>
+            <h3 className="font-serif text-lg font-extrabold text-oxford mt-1">By Air, Train, Metro &amp; Bus</h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="flex gap-3">
+              <Plane className="w-4 h-4 mt-0.5 text-cyan-dark shrink-0" />
+              <p className="text-xs leading-relaxed text-slate-600">
+                <strong className="text-oxford">Air:</strong> Cochin International Airport (COK) is about 25 km away. Take a taxi or app cab via Aluva and Kalamassery.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <TrainFront className="w-4 h-4 mt-0.5 text-oxford shrink-0" />
+              <p className="text-xs leading-relaxed text-slate-600">
+                <strong className="text-oxford">Train:</strong> Aluva Railway Station is the nearest major station. Continue by metro, bus, taxi or auto to CUSAT.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <TramFront className="w-4 h-4 mt-0.5 text-cyan-dark shrink-0" />
+              <p className="text-xs leading-relaxed text-slate-600">
+                <strong className="text-oxford">Metro:</strong> Get off at CUSAT Metro Station, then walk or take an auto-rickshaw to the department.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <BusFront className="w-4 h-4 mt-0.5 text-oxford shrink-0" />
+              <p className="text-xs leading-relaxed text-slate-600">
+                <strong className="text-oxford">Bus:</strong> Take a bus to Kalamassery or CUSAT. From Ernakulam, Aluva or Vyttila, alight at the CUSAT University bus stop.
+              </p>
+            </div>
+          </div>
         </div>
 
       </section>
