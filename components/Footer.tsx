@@ -102,7 +102,7 @@ export default function Footer({ initialProgrammes }: FooterProps = {}) {
             <ul className="space-y-2.5 text-sm">
               {[
                 { label: 'About Department', href: '/about' },
-                { label: 'Faculty & Scholars', href: '/people' },
+                { label: 'People', href: '/people' },
                 { label: 'Research & Labs', href: '/research' },
                 { label: 'Key Facilities', href: '/facilities' },
                 { label: 'Associated Centres', href: '/centres' },
