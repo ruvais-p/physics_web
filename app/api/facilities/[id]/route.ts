@@ -6,6 +6,7 @@ import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { cleanupEntityGalleryFiles } from '@/lib/entity-gallery';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const FACILITY_IMAGES_DIR = path.join(process.cwd(), 'public', 'uploads', 'facilities');
@@ -57,6 +58,7 @@ export async function GET(
             },
           },
         },
+        images: { orderBy: { sortOrder: 'asc' } },
       },
     });
 
@@ -205,6 +207,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Facility not found' }, { status: 404 });
     }
 
+    await cleanupEntityGalleryFiles('facilities', id);
     await prisma.facility.delete({ where: { id } });
 
     revalidatePublicPages();

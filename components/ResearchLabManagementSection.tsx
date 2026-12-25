@@ -38,6 +38,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import EntityGallerySection, {
+  type QueuedGalleryImage,
+  uploadQueuedGalleryImages,
+} from '@/components/EntityGallerySection';
 
 interface FacultyOption {
   id: string;
@@ -94,6 +98,7 @@ export default function ResearchLabManagementSection() {
     selectedStudentIds: [] as string[],
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [galleryFiles, setGalleryFiles] = useState<QueuedGalleryImage[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -271,6 +276,7 @@ export default function ResearchLabManagementSection() {
       selectedStudentIds: [],
     });
     setImagePreview(null);
+    setGalleryFiles([]);
     setIsModalOpen(true);
   };
 
@@ -287,6 +293,7 @@ export default function ResearchLabManagementSection() {
       selectedStudentIds: labItem.students ? labItem.students.map((s) => s.id) : [],
     });
     setImagePreview(labItem.image || null);
+    setGalleryFiles([]);
     setIsModalOpen(true);
   };
 
@@ -370,7 +377,16 @@ export default function ResearchLabManagementSection() {
         return;
       }
 
+      const savedLabId = isEdit ? editingLab.id : data?.lab?.id;
+      if (savedLabId && galleryFiles.length > 0) {
+        const galleryErr = await uploadQueuedGalleryImages('research', savedLabId, galleryFiles);
+        if (galleryErr) {
+          alert(`Laboratory details saved, but gallery photos failed to upload: ${galleryErr}`);
+        }
+      }
+
       setSuccessMsg(isEdit ? 'Research laboratory updated successfully!' : 'New research laboratory created!');
+      setGalleryFiles([]);
       setIsModalOpen(false);
       await fetchData();
 
@@ -895,6 +911,17 @@ export default function ResearchLabManagementSection() {
                 )}
               </div>
             </div>
+
+            {/* Laboratory Photo Gallery */}
+            <EntityGallerySection
+              entityId={editingLab ? editingLab.id : null}
+              entityType="research"
+              title="Laboratory Photo Gallery"
+              createButtonLabel="Create Laboratory"
+              updateButtonLabel="Save Changes"
+              queuedFiles={galleryFiles}
+              setQueuedFiles={setGalleryFiles}
+            />
 
             <DialogFooter className="border-t border-slate-100 pt-4 gap-2">
               <Button

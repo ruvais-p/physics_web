@@ -8,9 +8,10 @@ interface FacultyCardProps {
   person: FacultyMember | Scholar;
   onClick?: () => void;
   horizontal?: boolean;
+  compact?: boolean;
 }
 
-export default function FacultyCard({ person, onClick, horizontal }: FacultyCardProps) {
+export default function FacultyCard({ person, onClick, horizontal, compact }: FacultyCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const isFaculty = person.type === 'faculty';
   const isClickable = Boolean(onClick || isFaculty);
@@ -79,33 +80,37 @@ export default function FacultyCard({ person, onClick, horizontal }: FacultyCard
   return (
     <div 
       onClick={onClick}
-      className={`render-lazy group faculty-member-card block transition-all duration-300 flex flex-col h-full space-y-3 ${
+      className={`render-lazy group faculty-member-card block transition-all duration-300 flex flex-col h-full ${
+        compact ? 'space-y-2' : 'space-y-3'
+      } ${
         isClickable ? 'cursor-pointer' : 'cursor-default'
       }`}
     >
       
       {/* Top Image: Rectangular/Square aspect-ratio, rounded corners */}
-      <div className="relative w-full aspect-square overflow-hidden rounded-3xl bg-slate-50 border border-slate-100/80 shadow-sm">
+      <div className={`relative w-full aspect-square overflow-hidden bg-slate-50 border border-slate-100/80 shadow-sm ${
+        compact ? 'rounded-2xl' : 'rounded-3xl'
+      }`}>
         <Image
           src={person.image}
           alt={person.name}
           fill
           className="object-cover faculty-card-image"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes={compact ? '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px' : '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'}
         />
       </div>
 
       {/* Card Details Body - Left-aligned text below the image */}
-      <div className="flex-1 flex flex-col items-start text-left font-sans pt-1">
+      <div className="flex-1 flex flex-col items-start text-left font-sans pt-0.5">
         {/* Name in Oxford Blue */}
-        <h3 className={`text-lg sm:text-xl font-bold text-oxford transition-colors leading-snug ${
+        <h3 className={`${compact ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'} font-bold text-oxford transition-colors leading-snug ${
           isClickable ? 'group-hover:text-cyan-dark' : ''
         }`}>
           {person.name}
         </h3>
 
         {/* Designation / Qualifications or Scholar Info */}
-        <p className={`text-sm sm:text-base text-slate-600 mt-2 leading-relaxed ${
+        <p className={`${compact ? 'text-xs sm:text-sm mt-1' : 'text-sm sm:text-base mt-2'} text-slate-600 leading-relaxed ${
           isLongText && !isExpanded ? 'line-clamp-3' : ''
         }`}>
           {fullText}

@@ -38,6 +38,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import EntityGallerySection, {
+  type QueuedGalleryImage,
+  uploadQueuedGalleryImages,
+} from '@/components/EntityGallerySection';
 
 interface FacultyOption {
   id: string;
@@ -92,6 +96,7 @@ export default function FacilityManagementSection() {
     selectedStudentIds: [] as string[],
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [galleryFiles, setGalleryFiles] = useState<QueuedGalleryImage[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -268,6 +273,7 @@ export default function FacilityManagementSection() {
       selectedStudentIds: [],
     });
     setImagePreview(null);
+    setGalleryFiles([]);
     setIsModalOpen(true);
   };
 
@@ -283,6 +289,7 @@ export default function FacilityManagementSection() {
       selectedStudentIds: facItem.students ? facItem.students.map((s) => s.id) : [],
     });
     setImagePreview(facItem.image || null);
+    setGalleryFiles([]);
     setIsModalOpen(true);
   };
 
@@ -367,7 +374,16 @@ export default function FacilityManagementSection() {
         return;
       }
 
+      const savedFacilityId = isEdit ? editingFacility.id : data?.facility?.id;
+      if (savedFacilityId && galleryFiles.length > 0) {
+        const galleryErr = await uploadQueuedGalleryImages('facilities', savedFacilityId, galleryFiles);
+        if (galleryErr) {
+          alert(`Facility details saved, but gallery photos failed to upload: ${galleryErr}`);
+        }
+      }
+
       setSuccessMsg(isEdit ? 'Central facility updated successfully!' : 'New central facility added!');
+      setGalleryFiles([]);
       setIsModalOpen(false);
       await fetchData();
 
@@ -862,6 +878,17 @@ export default function FacilityManagementSection() {
                 )}
               </div>
             </div>
+
+            {/* Facility Photo Gallery */}
+            <EntityGallerySection
+              entityId={editingFacility ? editingFacility.id : null}
+              entityType="facilities"
+              title="Facility Photo Gallery"
+              createButtonLabel="Create Facility"
+              updateButtonLabel="Save Changes"
+              queuedFiles={galleryFiles}
+              setQueuedFiles={setGalleryFiles}
+            />
 
             <DialogFooter className="border-t border-slate-100 pt-4 gap-2">
               <Button
