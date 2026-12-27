@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { 
+  Search,
   Bell, 
   ExternalLink, 
   Calendar, 
@@ -29,6 +31,10 @@ export default function AnnouncementsPageClient({
   announcements: AnnouncementItem[];
   heroData?: { title: string; subtitle: string; image: string };
 }) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const filtered = announcements.filter(a => (!category || a.category === category) &&
+    [a.title, a.content, a.date].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="pb-24 relative min-h-screen bg-slate-50/50">
       {/* Hero Header */}
@@ -43,10 +49,20 @@ export default function AnnouncementsPageClient({
       <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 py-10 sm:py-14">
         <div className="space-y-8">
 
-          {/* Announcements List */}
+          {announcements.length > 0 && <div className="filter-tools">
+            <label className="filter-field"><Search size={18}/>
+              <input type="search" aria-label="Search announcements" placeholder="Search announcements" value={query} onChange={e => setQuery(e.target.value)} />
+            </label>
+            <select className="filter-field" aria-label="Filter by category" value={category} onChange={e => setCategory(e.target.value)}>
+              <option value="">All categories</option>
+              {Array.from(new Set(announcements.map(a => a.category).filter(Boolean))).map(c => <option key={c}>{c}</option>)}
+            </select>
+            <span role="status">{filtered.length} of {announcements.length}</span>
+          </div>}
+          {announcements.length > 0 && filtered.length === 0 && <p>No matching announcements. Try another category or search.</p>}
           {announcements.length > 0 ? (
             <div className="space-y-4">
-              {announcements.map((item, index) => {
+              {filtered.map((item, index) => {
                 const isPdf = Boolean(item.pdfUrl || item.link?.toLowerCase().endsWith('.pdf'));
                 const hasValidLink = (item.link && item.link !== '#' && item.link.trim() !== '') || Boolean(item.pdfUrl);
                 const targetUrl = item.pdfUrl || item.link;

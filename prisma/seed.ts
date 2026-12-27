@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
@@ -232,7 +233,7 @@ async function main() {
         id: 'l1',
         name: 'Magnetics & Advanced Materials Laboratory',
         category: 'Materials Science',
-        image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80',
+        image: '/innovation-microscope.png',
         description: `# Magnetics & Advanced Materials Laboratory
 
 The **Magnetics & Advanced Materials Laboratory** specializes in the synthesis, characterization, and application of nanostructured magnetic materials, multiferroics, and 2D materials for next-generation spintronics and sensor applications.
@@ -256,7 +257,7 @@ The **Magnetics & Advanced Materials Laboratory** specializes in the synthesis, 
         id: 'l2',
         name: 'Quantum Optics & Applied Photonics Lab',
         category: 'Photonics',
-        image: 'https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&q=80',
+        image: '/innovation-pipette.png',
         description: `# Quantum Optics & Applied Photonics Lab
 
 The **Quantum Optics & Applied Photonics Lab** conducts theoretical and experimental investigations into non-classical light-matter interactions, nonlinear optics, ultrafast laser spectroscopy, and integrated optical sensors.
@@ -274,7 +275,7 @@ The **Quantum Optics & Applied Photonics Lab** conducts theoretical and experime
         id: 'l3',
         name: 'Theoretical & Computational Physics Group',
         category: 'Theoretical Physics',
-        image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&q=80',
+        image: '/physics.png',
         description: `# Theoretical & Computational Physics Group
 
 The **Theoretical & Computational Physics Group** employs first-principles density functional theory (DFT), Monte Carlo simulations, and relativistic quantum mechanics to model novel physical phenomena across condensed matter, cosmology, and nuclear physics.
@@ -313,7 +314,7 @@ The group maintains a **128-core HPC cluster** (Dual AMD EPYC 7742) with 512 GB 
       {
         id: 'fac1',
         name: 'X-Ray Powder Diffractometer (XRD)',
-        image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600&q=80',
+        image: '/innovation-microscope.png',
         description: `# X-Ray Powder Diffractometer (XRD)
 
 **Model**: D8 Advance Bruker | **Manufacturer**: Bruker AXS, Germany
@@ -333,7 +334,7 @@ Users must submit finely powdered, homogeneous samples (< 50 microns). Submissio
       {
         id: 'fac2',
         name: 'Field Emission Scanning Electron Microscope (FE-SEM)',
-        image: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=600&q=80',
+        image: '/innovation-pipette.png',
         description: `# Field Emission Scanning Electron Microscope (FE-SEM)
 
 **Model**: Sigma 300 VP | **Manufacturer**: Carl Zeiss, Germany
@@ -352,7 +353,7 @@ Ultra-high resolution Schottky field emission SEM fitted with Oxford EDS (Energy
       {
         id: 'fac3',
         name: 'Confocal Micro-Raman Spectrometer',
-        image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600&q=80',
+        image: '/phy_dept.png',
         description: `# Confocal Micro-Raman Spectrometer
 
 **Model**: LabRAM HR Evolution | **Manufacturer**: Horiba Jobin Yvon, France
@@ -369,7 +370,7 @@ High-resolution micro-Raman spectroscopy system with multi-laser excitation sour
       {
         id: 'fac4',
         name: 'Vibrating Sample Magnetometer (VSM)',
-        image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&q=80',
+        image: '/cusat-building.png',
         description: `# Vibrating Sample Magnetometer (VSM)
 
 **Model**: VSM 7404 | **Manufacturer**: Lake Shore Cryotronics, USA
@@ -783,7 +784,8 @@ The department has pioneered research in magnetic nanocomposites, quantum optics
 
   if (facultyCount === 0) {
     console.log('[SEED] Seeding initial department faculty member...');
-    const defaultPassword = await bcrypt.hash('CusatPhysics@2026', 12);
+    // This public profile has no shared login. An admin can set a password when needed.
+    const defaultPassword = await bcrypt.hash(randomBytes(32).toString('hex'), 12);
     defaultFaculty = await prisma.faculty.create({
       data: {
         name: 'Prof. (Dr.) Aldrin Antony',
@@ -795,7 +797,7 @@ The department has pioneered research in magnetic nanocomposites, quantum optics
         room: 'Room 204, Second Floor',
         bio: 'Professor specializing in thin film photovoltaics, solar energy materials, transparent conducting oxides, and semiconductor nanostructures.',
         isActive: true,
-        mustChangePassword: false,
+        mustChangePassword: true,
       },
     });
     console.log('[SEED] Initial faculty member seeded successfully.');

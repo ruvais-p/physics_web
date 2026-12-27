@@ -1,5 +1,5 @@
 import { redirect, notFound } from 'next/navigation';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { getCourseNavInfo } from '@/lib/nav-programmes';
 
 interface PageProps {

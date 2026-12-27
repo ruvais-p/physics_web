@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { usePanelData } from '@/lib/use-panel-data';
 import Image from 'next/image';
 import {
   UserPlus,
@@ -47,7 +48,6 @@ export interface StaffItem {
 
 export default function AdminStaffManagementSection() {
   const [staffList, setStaffList] = useState<StaffItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Modal State
@@ -76,24 +76,20 @@ export default function AdminStaffManagementSection() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchStaff = async () => {
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
-      setLoading(true);
-      const res = await fetch('/api/admin/staff');
+      const res = await fetch('/api/admin/staff', { signal });
       if (res.ok) {
         const data = await res.json();
         setStaffList(data);
       }
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Failed to load office staff records:', err);
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchStaff();
   }, []);
+
+  const { loading, refresh: fetchStaff } = usePanelData(loadData);
 
   const openCreateModal = () => {
     setEditingStaff(null);
@@ -201,8 +197,8 @@ export default function AdminStaffManagementSection() {
       setTimeout(() => {
         setIsModalOpen(false);
       }, 1000);
-    } catch (err: any) {
-      setFormError(err.message || 'An error occurred while saving.');
+    } catch (err) {
+      setFormError(err instanceof Error && err.message ? err.message : 'An error occurred while saving.');
     } finally {
       setSaving(false);
     }
@@ -300,7 +296,7 @@ export default function AdminStaffManagementSection() {
           <div>
             <p className="text-base font-semibold text-slate-800">No office staff found</p>
             <p className="text-sm text-slate-500 mt-1">
-              {searchTerm ? 'Try adjusting your search criteria.' : 'Click "Add Staff Member" to add your first staff record.'}
+              {searchTerm ? 'Try adjusting your search criteria.' : 'Click &quot;Add Staff Member&quot; to add your first staff record.'}
             </p>
           </div>
           {!searchTerm && (

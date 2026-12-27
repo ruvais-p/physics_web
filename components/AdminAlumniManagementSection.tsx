@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { usePanelData } from '@/lib/use-panel-data';
 import Image from 'next/image';
 import {
   GraduationCap,
@@ -83,7 +84,6 @@ export interface SponsoredProgramItem {
 export default function AdminAlumniManagementSection() {
   const [activeSubTab, setActiveSubTab] = useState<'executives' | 'achievements' | 'programs'>('executives');
   const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -156,30 +156,29 @@ export default function AdminAlumniManagementSection() {
   const progProofRef = useRef<HTMLInputElement>(null);
 
   // Fetch all alumni data
-  const fetchData = async () => {
-    setLoading(true);
-    setError(null);
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
       const [execRes, achRes, progRes] = await Promise.all([
-        fetch('/api/admin/alumni/executives'),
-        fetch('/api/admin/alumni/achievements'),
-        fetch('/api/admin/alumni/programs'),
+        fetch('/api/admin/alumni/executives', { signal }),
+        fetch('/api/admin/alumni/achievements', { signal }),
+        fetch('/api/admin/alumni/programs', { signal }),
       ]);
 
       if (execRes.ok) setExecutives(await execRes.json());
       if (achRes.ok) setAchievements(await achRes.json());
       if (progRes.ok) setPrograms(await progRes.json());
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Failed to load alumni data:', err);
       setError('Failed to load alumni records from server.');
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchData();
   }, []);
+
+  const { loading, refresh } = usePanelData(loadData);
+  const fetchData = () => {
+    setError(null);
+    return refresh();
+  };
 
   const showNotification = (msg: string) => {
     setSuccessMsg(msg);
@@ -217,36 +216,32 @@ export default function AdminAlumniManagementSection() {
       return;
     }
 
-    let updatedList: any[] = [];
-    if (type === 'executives') {
-      updatedList = [...executives];
-      const [draggedItem] = updatedList.splice(draggedIndex, 1);
-      updatedList.splice(targetIndex, 0, draggedItem);
-      const reordered = updatedList.map((item, idx) => ({ ...item, sortOrder: idx + 1 }));
-      setExecutives(reordered);
-    } else if (type === 'achievements') {
-      updatedList = [...achievements];
-      const [draggedItem] = updatedList.splice(draggedIndex, 1);
-      updatedList.splice(targetIndex, 0, draggedItem);
-      const reordered = updatedList.map((item, idx) => ({ ...item, sortOrder: idx + 1 }));
-      setAchievements(reordered);
-    } else if (type === 'programs') {
-      updatedList = [...programs];
-      const [draggedItem] = updatedList.splice(draggedIndex, 1);
-      updatedList.splice(targetIndex, 0, draggedItem);
-      const reordered = updatedList.map((item, idx) => ({ ...item, sortOrder: idx + 1 }));
-      setPrograms(reordered);
-    }
-
     setDraggedIndex(null);
     setDragOverIndex(null);
+    await reorderItems(draggedIndex, targetIndex, type);
+  };
+
+  const reorderItems = async (
+    from: number,
+    to: number,
+    type: 'executives' | 'achievements' | 'programs'
+  ) => {
+    const move = <T extends { id: string; sortOrder: number }>(items: T[], update: (items: T[]) => void) => {
+      const list = [...items];
+      const [item] = list.splice(from, 1);
+      list.splice(to, 0, item);
+      const reordered = list.map((entry, index) => ({ ...entry, sortOrder: index + 1 }));
+      update(reordered);
+      return reordered.map(({ id, sortOrder }) => ({ id, sortOrder }));
+    };
+
+    const itemsToUpdate = type === 'executives'
+      ? move(executives, setExecutives)
+      : type === 'achievements'
+        ? move(achievements, setAchievements)
+        : move(programs, setPrograms);
+
     setIsReordering(true);
-
-    const itemsToUpdate = updatedList.map((item, idx) => ({
-      id: item.id,
-      sortOrder: idx + 1,
-    }));
-
     try {
       const res = await fetch('/api/admin/alumni/reorder', {
         method: 'PUT',
@@ -261,7 +256,7 @@ export default function AdminAlumniManagementSection() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to reorder';
       setError(msg);
-      fetchData();
+      void refresh();
     } finally {
       setIsReordering(false);
     }
@@ -278,40 +273,9 @@ export default function AdminAlumniManagementSection() {
     type: 'executives' | 'achievements' | 'programs'
   ) => {
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    let list: any[] = [];
-    if (type === 'executives') list = [...executives];
-    if (type === 'achievements') list = [...achievements];
-    if (type === 'programs') list = [...programs];
-
+    const list = { executives, achievements, programs }[type];
     if (targetIndex < 0 || targetIndex >= list.length) return;
-
-    const temp = list[index];
-    list[index] = list[targetIndex];
-    list[targetIndex] = temp;
-
-    const reordered = list.map((item, idx) => ({ ...item, sortOrder: idx + 1 }));
-    if (type === 'executives') setExecutives(reordered);
-    if (type === 'achievements') setAchievements(reordered);
-    if (type === 'programs') setPrograms(reordered);
-
-    setIsReordering(true);
-    const itemsToUpdate = reordered.map((item) => ({ id: item.id, sortOrder: item.sortOrder }));
-
-    try {
-      const res = await fetch('/api/admin/alumni/reorder', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, items: itemsToUpdate }),
-      });
-      if (!res.ok) throw new Error('Failed to save new order');
-      showNotification('Ranking order updated successfully.');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to reorder';
-      setError(msg);
-      fetchData();
-    } finally {
-      setIsReordering(false);
-    }
+    await reorderItems(index, targetIndex, type);
   };
 
   // -------------------------------------------------------------

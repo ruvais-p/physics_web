@@ -48,3 +48,6 @@ public/uploads/*
 # Docker files
 Dockerfile*
 docker-compose*.yml
+
+# Local PostgreSQL binaries and data
+.local-postgres/

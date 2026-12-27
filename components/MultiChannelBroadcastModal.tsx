@@ -1,5 +1,9 @@
 'use client';
 
+import { campusInput, campusInstant } from '@/lib/event-time';
+
+import Image from 'next/image';
+
 import { useState, useRef } from 'react';
 import {
   Dialog,
@@ -51,7 +55,7 @@ export default function MultiChannelBroadcastModal({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState(
-    new Date().toISOString().slice(0, 16)
+    campusInput()
   );
   const [endDate, setEndDate] = useState('');
   const [venue, setVenue] = useState('');
@@ -91,7 +95,7 @@ export default function MultiChannelBroadcastModal({
   const handleResetForm = () => {
     setTitle('');
     setDescription('');
-    setStartDate(new Date().toISOString().slice(0, 16));
+    setStartDate(campusInput());
     setEndDate('');
     setVenue('');
     setActionType('none');
@@ -143,8 +147,8 @@ export default function MultiChannelBroadcastModal({
       const formData = new FormData();
       formData.append('title', title.trim());
       formData.append('description', isOnlyNotifications ? '' : description.trim());
-      formData.append('startDate', isOnlyNotifications ? new Date().toISOString() : startDate);
-      if (endDate.trim() && !isOnlyNotifications) formData.append('endDate', endDate);
+      formData.append('startDate', isOnlyNotifications ? new Date().toISOString() : campusInstant(startDate));
+      if (endDate.trim() && !isOnlyNotifications) formData.append('endDate', campusInstant(endDate));
       if (venue.trim() && !isOnlyNotifications) formData.append('venue', venue.trim());
       formData.append('notificationCategory', notificationCategory);
       formData.append('targets', JSON.stringify(selectedTargets));
@@ -182,8 +186,8 @@ export default function MultiChannelBroadcastModal({
         handleResetForm();
         onOpenChange(false);
       }, 1500);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred during broadcasting.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'An error occurred during broadcasting.');
     } finally {
       setSubmitting(false);
     }
@@ -371,7 +375,7 @@ export default function MultiChannelBroadcastModal({
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Start Date &amp; Time *</span>
+                    <span>Start Date &amp; Time (IST) *</span>
                   </label>
                   <Input
                     type="datetime-local"
@@ -386,7 +390,7 @@ export default function MultiChannelBroadcastModal({
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5 text-slate-500" />
-                      <span>End Date &amp; Time (Optional)</span>
+                      <span>End Date &amp; Time (IST, optional)</span>
                     </label>
                     <Input
                       type="datetime-local"
@@ -614,7 +618,7 @@ export default function MultiChannelBroadcastModal({
                 <div className="flex items-center gap-4">
                   <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                     {imagePreview ? (
-                      <img
+                      <Image unoptimized width={800} height={500}
                         src={imagePreview}
                         alt="Cover Preview"
                         className="w-full h-full object-cover"

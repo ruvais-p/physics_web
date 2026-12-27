@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { usePanelData } from '@/lib/use-panel-data';
 import {
   AlertCircle,
   CheckCircle2,
@@ -31,17 +32,13 @@ export default function GeneralSettingsSection() {
   const [appPassword, setAppPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [hasAppPassword, setHasAppPassword] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const loadSettings = async () => {
-    setLoading(true);
-    setError(null);
-
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
-      const response = await fetch('/api/admin/settings');
+      const response = await fetch('/api/admin/settings', { signal });
       const data = (await response.json()) as GeneralSettingsResponse;
 
       if (!response.ok) {
@@ -52,19 +49,20 @@ export default function GeneralSettingsSection() {
       setHodEmail(data.hodEmail || '');
       setHasAppPassword(Boolean(data.hasAppPassword));
     } catch (loadError) {
+      if (signal.aborted) return;
       setError(
         loadError instanceof Error
           ? loadError.message
           : 'Failed to load general settings.',
       );
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    void loadSettings();
   }, []);
+
+  const { loading, refresh } = usePanelData(loadData);
+  const loadSettings = () => {
+    setError(null);
+    return refresh();
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();

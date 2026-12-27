@@ -3,11 +3,27 @@ import { ArrowRight } from 'lucide-react';
 import FacultyCard from '@/components/FacultyCard';
 import StaffCard from '@/components/StaffCard';
 import type { FacultyMember, Scholar, StaffMember } from '@/lib/data';
-import { groupFacultyMembers } from '@/lib/people';
+
+/**
+ * Groups faculty members into Head of Department, active Faculty Members, and Retired Faculty.
+ */
+function groupFacultyMembers(faculty: FacultyMember[]) {
+  const isHod = (member: FacultyMember) => {
+    const des = (member.designation || '').toLowerCase();
+    return des.includes('head') || des.includes('hod');
+  };
+
+  return {
+    hodList: faculty.filter((f) => !f.isRetired && isHod(f)),
+    otherFacultyList: faculty.filter((f) => !f.isRetired && !isHod(f)),
+    retiredFacultyList: faculty.filter((f) => Boolean(f.isRetired)),
+  };
+}
+
 
 function EmptyGroupNotice({ label }: { label: string }) {
   return (
-    <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16">
+    <section className="wrap">
       <div className="rounded-3xl border border-slate-200 bg-white/80 px-6 py-14 text-center text-slate-600 font-sans">
         No {label} found at the moment.
       </div>
@@ -63,16 +79,16 @@ export function FacultyDirectorySections({
   return (
     <>
       {hodList.length > 0 && (
-        <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 space-y-8">
-          <div className="text-center">
+        <section className="wrap space-y-8">
+          <div className="directory-title">
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-oxford tracking-tight">
               Head of Department
             </h2>
           </div>
-          <div className="flex justify-center font-sans">
+          <div className="hod-row">
             {hodList.map((person) => (
-              <Link key={person.id} href={`/people/${person.id}`} className="block w-full max-w-sm">
-                <FacultyCard person={person} />
+              <Link key={person.id} href={`/people/${person.id}`} className="block">
+                <FacultyCard person={person} eager />
               </Link>
             ))}
           </div>
@@ -86,13 +102,13 @@ export function FacultyDirectorySections({
       )}
 
       {visibleFaculty.length > 0 && (
-        <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 space-y-8">
-          <div className="text-center">
+        <section className="wrap space-y-8">
+          <div className="directory-title">
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-oxford tracking-tight">
               Faculty Members
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-14 font-sans">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
             {visibleFaculty.map((person) => (
               <Link key={person.id} href={`/people/${person.id}`} className="block h-full">
                 <FacultyCard person={person} />
@@ -109,13 +125,13 @@ export function FacultyDirectorySections({
       )}
 
       {!isPreview && retiredFacultyList.length > 0 && (
-        <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 space-y-8">
-          <div className="text-center">
+        <section className="wrap space-y-8">
+          <div className="directory-title">
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-oxford tracking-tight">
               Retired Faculty
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-14 font-sans">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
             {retiredFacultyList.map((person) => (
               <Link key={person.id} href={`/people/${person.id}`} className="block h-full">
                 <FacultyCard person={person} />
@@ -147,13 +163,13 @@ export function ScholarsDirectorySection({
   const visibleScholars = previewLimit ? scholars.slice(0, previewLimit) : scholars;
 
   return (
-    <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 space-y-8">
-      <div className="text-center">
+    <section className="wrap space-y-8">
+      <div className="directory-title">
         <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-oxford tracking-tight">
           Research Scholars
         </h2>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-14 font-sans">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
         {visibleScholars.map((person) => (
           <div key={person.id} className="h-full">
             <FacultyCard person={person} />
@@ -189,13 +205,13 @@ export function StaffDirectorySection({
   const visibleStaff = previewLimit ? staffList.slice(0, previewLimit) : staffList;
 
   return (
-    <section className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 space-y-8">
-      <div className="text-center">
+    <section className="wrap space-y-8">
+      <div className="directory-title">
         <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-oxford tracking-tight">
           Administrative &amp; Office Staff
         </h2>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-14 font-sans">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
         {visibleStaff.map((person) => (
           <div key={person.id} className="h-full">
             <StaffCard person={person} />

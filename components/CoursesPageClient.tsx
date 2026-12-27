@@ -6,6 +6,10 @@ import CourseCard, { CourseWithSchemes } from '@/components/CourseCard';
 import { getCourseNavInfo, getCourseOrderFallback } from '@/lib/nav-programmes';
 import { BookOpen } from 'lucide-react';
 
+const programmeLabels: Record<string, string> = {
+  PhD: 'Ph.D.', 'Integrated MSc': 'Integrated M.Sc.', MSc: 'M.Sc.', MTech: 'M.Tech.', Diploma: 'PG Diploma',
+};
+
 interface CoursesPageClientProps {
   courses: CourseWithSchemes[];
   heroData?: { title: string; subtitle: string; image: string };
@@ -86,7 +90,7 @@ export default function CoursesPageClient({ courses, heroData }: CoursesPageClie
         <>
           {/* Course Selector Bar - Same blue tab bar as Research and other pages */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center pt-8 pb-4">
-            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-white/95 backdrop-blur-xl border border-cyan-accent/30 shadow-lg rounded-2xl sm:rounded-3xl">
+            <div className="section-tabs">
               {dynamicCourses.map((course) => {
                 const isActive = activeCourseId === course.id;
                 const navInfo = getCourseNavInfo(course);
@@ -94,6 +98,8 @@ export default function CoursesPageClient({ courses, heroData }: CoursesPageClie
                 return (
                   <button
                     key={course.id}
+                    title={navInfo.name}
+                    aria-pressed={isActive}
                     type="button"
                     onClick={() => {
                       setSelectedCourseId(course.id);
@@ -105,7 +111,8 @@ export default function CoursesPageClient({ courses, heroData }: CoursesPageClie
                         : 'text-oxford hover:text-cyan-accent hover:bg-slate-50'
                     }`}
                   >
-                    {navInfo.name}
+                    {dynamicCourses.filter(c => c.level === course.level).length === 1
+                      ? programmeLabels[course.level] || navInfo.name : navInfo.name}
                   </button>
                 );
               })}
@@ -113,9 +120,9 @@ export default function CoursesPageClient({ courses, heroData }: CoursesPageClie
           </div>
 
           {/* Program Details Section */}
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
             {selectedCourse && (
-              <CourseCard course={selectedCourse} heroImage={heroData?.image} />
+              <CourseCard key={selectedCourse.id} course={selectedCourse} heroImage={heroData?.image} />
             )}
           </div>
         </>

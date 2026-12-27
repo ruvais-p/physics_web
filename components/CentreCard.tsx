@@ -19,7 +19,7 @@ export default function CentreCard({ centre }: CentreCardProps) {
   const getShortDescription = (text: string) => {
     if (!text) return '';
     const cleanText = text
-      .replace(/^#+\s+/gm, '') // Remove Markdown headers
+      .replace(/^#+\s+.*$/gm, '') // Skip headings already displayed in the card title
       .replace(/\*\*([^*]+)\*\*/g, '$1') // Remove bold
       .replace(/\*([^*]+)\*/g, '$1') // Remove italics
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // Remove links

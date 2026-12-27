@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import EventDetailPageClient, { type EventDetailItem } from '@/components/EventDetailPageClient';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
 
 export const revalidate = 300;

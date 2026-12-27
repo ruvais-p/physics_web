@@ -57,15 +57,15 @@ export default function CourseCard({ course, heroImage }: CourseCardProps) {
   const photoSrc = heroImage || '/campus.jpg';
 
   return (
-    <article id={course.id} className="w-full space-y-12 sm:space-y-14 font-sans text-left">
+    <article id={course.id} className="programme-detail w-full space-y-12 sm:space-y-14 font-sans text-left">
       {/* 1. Header: Two-column layout */}
       <header className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Left: Title, Description, Duration / Level */}
         <div className="md:col-span-7 flex flex-col justify-center space-y-4">
           {/* Title */}
-          <h1 className="font-serif text-3xl sm:text-4xl text-gray-900 font-normal tracking-tight leading-tight">
+          <h2 className="font-serif text-3xl sm:text-4xl text-oxford font-bold tracking-tight leading-tight">
             {displayTitle}
-          </h1>
+          </h2>
 
           {/* Short Description */}
           {course.description && (
@@ -96,12 +96,12 @@ export default function CourseCard({ course, heroImage }: CourseCardProps) {
         <div className="md:col-span-5 w-full">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
             <Image
+              loading="eager"
               src={photoSrc}
               alt="Department of Physics academic facilities and campus at CUSAT"
               fill
               sizes="(max-width: 768px) 100vw, 420px"
               className="object-cover"
-              priority
             />
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function CourseCard({ course, heroImage }: CourseCardProps) {
       {/* 2. Curriculum: Two side-by-side cards */}
       <section className="space-y-6 pt-2">
         <div>
-          <h2 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-oxford font-bold tracking-tight">
             Curriculum Structure
           </h2>
         </div>

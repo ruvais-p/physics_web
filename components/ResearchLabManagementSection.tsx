@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState, useEffect, useRef } from 'react';
 import {
   FlaskConical,
@@ -609,7 +611,7 @@ export default function ResearchLabManagementSection() {
 
                         <TableCell className="py-4">
                           <div className="w-16 h-11 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 relative shrink-0">
-                            <img
+                            <Image unoptimized width={800} height={500}
                               src={lab.image || 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80'}
                               alt={lab.name}
                               className="w-full h-full object-cover"
@@ -747,7 +749,7 @@ export default function ResearchLabManagementSection() {
               <div className="flex items-center gap-4">
                 <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                   {imagePreview ? (
-                    <img
+                    <Image unoptimized width={1200} height={600}
                       src={imagePreview}
                       alt="Hero Preview"
                       className="w-full h-full object-cover"

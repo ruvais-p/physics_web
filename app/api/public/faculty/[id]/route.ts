@@ -1,5 +1,6 @@
+import { getProfileLinks } from '@/lib/profile-links';
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
 
 // GET /api/public/faculty/[id] - Fetch single faculty member or scholar
@@ -28,20 +29,7 @@ export async function GET(
     });
 
     if (faculty) {
-      const profileJson = (faculty.profile?.profiles as Record<string, any>) || {};
-
-      const socialLinks: Record<string, string> = {};
-      if (profileJson.google_scholar) socialLinks.scholar = profileJson.google_scholar;
-      if (profileJson.scopus) socialLinks.scopus = profileJson.scopus;
-      if (profileJson.orcid) socialLinks.orcid = profileJson.orcid;
-      if (profileJson.linkedin) socialLinks.linkedin = profileJson.linkedin;
-      if (profileJson.moodle) socialLinks.moodle = profileJson.moodle;
-      if (profileJson.iqac_profile) socialLinks.iqac = profileJson.iqac_profile;
-      if (profileJson.iris) socialLinks.iris = profileJson.iris;
-      if (profileJson.youtube) socialLinks.youtube = profileJson.youtube;
-      if (profileJson.personal_website) socialLinks.website = profileJson.personal_website;
-
-      const customProfiles = Array.isArray(profileJson.other) ? profileJson.other : [];
+      const { socialLinks, customProfiles } = getProfileLinks(faculty.profile?.profiles);
 
       const collaboratedProjects = await prisma.facultyProject.findMany({
         where: {
@@ -59,7 +47,7 @@ export async function GET(
         orderBy: { createdAt: 'desc' },
       });
 
-      const ownedProjectsMapped = faculty.projects.map((p: any) => {
+      const ownedProjectsMapped = faculty.projects.map((p) => {
         const startYear = p.startDate ? new Date(p.startDate).getFullYear() : null;
         const endYear = p.endDate ? new Date(p.endDate).getFullYear() : null;
         let duration = '';
@@ -90,7 +78,7 @@ export async function GET(
         };
       });
 
-      const collaboratedProjectsMapped = collaboratedProjects.map((p: any) => {
+      const collaboratedProjectsMapped = collaboratedProjects.map((p) => {
         const startYear = p.startDate ? new Date(p.startDate).getFullYear() : null;
         const endYear = p.endDate ? new Date(p.endDate).getFullYear() : null;
         let duration = '';
@@ -136,7 +124,7 @@ export async function GET(
         socialLinks,
         customProfiles,
         type: 'faculty' as const,
-        students: faculty.students.map((s: any) => ({
+        students: faculty.students.map((s) => ({
           id: s.uid,
           name: s.name,
           description: s.description,
@@ -149,7 +137,7 @@ export async function GET(
           type: 'scholar' as const,
         })),
         projects: [...ownedProjectsMapped, ...collaboratedProjectsMapped],
-        publications: faculty.publications.map((pub: any) => ({
+        publications: faculty.publications.map((pub) => ({
           id: pub.id,
           title: pub.title,
           journal: pub.journal,
