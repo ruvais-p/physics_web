@@ -56,7 +56,6 @@ export async function GET() {
     const profileData = faculty.profile ? faculty.profile.profiles : {};
     const phoneData = faculty.profile?.phone || faculty.phone || '';
 
-    revalidatePublicPages();
     return NextResponse.json({
       uid: faculty.profile?.uid || null,
       facultyId: faculty.id,

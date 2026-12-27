@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isScholarActive } from '@/lib/people';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,6 +8,9 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const students = await prisma.facultyStudent.findMany({
+      where: {
+        faculty: { isActive: true },
+      },
       include: {
         faculty: {
           select: {
@@ -18,14 +22,17 @@ export async function GET() {
       orderBy: { name: 'asc' },
     });
 
-    const scholars = students.map((s) => ({
-      id: s.uid,
-      name: s.name,
-      description: s.description,
-      image: s.image,
-      facultyId: s.facultyId,
-      supervisor: s.faculty?.name || 'Department Faculty',
-    }));
+    const now = new Date();
+    const scholars = students
+      .filter((s) => isScholarActive(s.expiryDate, now))
+      .map((s) => ({
+        id: s.uid,
+        name: s.name,
+        description: s.description,
+        image: s.image,
+        facultyId: s.facultyId,
+        supervisor: s.faculty?.name || 'Department Faculty',
+      }));
 
     return NextResponse.json(scholars);
   } catch (error) {

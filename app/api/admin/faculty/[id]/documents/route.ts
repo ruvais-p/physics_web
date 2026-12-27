@@ -71,7 +71,7 @@ export async function POST(
 
       if (imageFile.size > MAX_IMAGE_SIZE) {
         return NextResponse.json(
-          { error: 'Profile image size exceeds maximum limit of 10 MB.' },
+          { error: 'Profile image size exceeds maximum limit of 5 MB.' },
           { status: 400 }
         );
       }

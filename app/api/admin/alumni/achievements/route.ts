@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 // GET /api/admin/alumni/achievements - List all achievements
 export async function GET() {
@@ -69,7 +70,11 @@ export async function POST(request: Request) {
         });
         photoPath = saved.relativePath;
       } else if (photoUrlInput) {
-        photoPath = photoUrlInput;
+        const parsedPhoto = parseOptionalWebUrl(photoUrlInput, 'Photo URL', true);
+        if (parsedPhoto.error) {
+          return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+        }
+        photoPath = parsedPhoto.url;
       }
     } else {
       const body = await request.json();
@@ -78,7 +83,11 @@ export async function POST(request: Request) {
       batch = (body.batch || '').trim() || null;
       date = (body.date || '').trim();
       desc = (body.desc || '').trim();
-      photoPath = body.photo || null;
+      const parsedPhoto = parseOptionalWebUrl(body.photo, 'Photo URL', true);
+      if (parsedPhoto.error) {
+        return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+      }
+      photoPath = parsedPhoto.url;
       if (body.sortOrder !== undefined) sortOrder = parseInt(body.sortOrder, 10) || 0;
     }
 

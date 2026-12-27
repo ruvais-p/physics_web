@@ -4,6 +4,37 @@ import { prisma } from '@/lib/prisma';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { hashPassword } from '@/lib/auth';
 import { authenticateAdmin } from '@/lib/api-auth';
+import { deleteUploadedFile } from '@/lib/file-security';
+
+const FACULTY_ADMIN_DETAIL_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  mustChangePassword: true,
+  designation: true,
+  department: true,
+  qualification: true,
+  room: true,
+  phone: true,
+  bio: true,
+  isActive: true,
+  isRetired: true,
+  sortOrder: true,
+  createdAt: true,
+  updatedAt: true,
+  profile: true,
+  documents: true,
+  descriptionRecord: true,
+  students: {
+    orderBy: { createdAt: 'desc' as const },
+  },
+  projects: {
+    orderBy: { createdAt: 'desc' as const },
+  },
+  publications: {
+    orderBy: { publicationDate: 'desc' as const },
+  },
+} satisfies Prisma.FacultySelect;
 
 // GET /api/admin/faculty/[id] - Fetch full faculty details including profile, docs, description, and students
 export async function GET(
@@ -20,20 +51,7 @@ export async function GET(
   try {
     const faculty = await prisma.faculty.findUnique({
       where: { id },
-      include: {
-        profile: true,
-        documents: true,
-        descriptionRecord: true,
-        students: {
-          orderBy: { createdAt: 'desc' },
-        },
-        projects: {
-          orderBy: { createdAt: 'desc' },
-        },
-        publications: {
-          orderBy: { publicationDate: 'desc' },
-        },
-      },
+      select: FACULTY_ADMIN_DETAIL_SELECT,
     });
 
     if (!faculty) {
@@ -142,17 +160,7 @@ export async function PUT(
     // Return updated full record
     const fullFaculty = await prisma.faculty.findUnique({
       where: { id },
-      include: {
-        profile: true,
-        documents: true,
-        descriptionRecord: true,
-        students: {
-          orderBy: { createdAt: 'desc' },
-        },
-        projects: {
-          orderBy: { createdAt: 'desc' },
-        },
-      },
+      select: FACULTY_ADMIN_DETAIL_SELECT,
     });
 
     revalidatePublicPages();
@@ -176,9 +184,29 @@ export async function DELETE(
   const { id } = await params;
 
   try {
+    const existing = await prisma.faculty.findUnique({
+      where: { id },
+      select: {
+        documents: { select: { image: true, cv: true } },
+        students: { select: { image: true } },
+      },
+    });
+
     await prisma.faculty.delete({
       where: { id },
     });
+
+    if (existing?.documents?.image?.startsWith('/uploads/faculty/')) {
+      await deleteUploadedFile(existing.documents.image, 'faculty').catch(() => {});
+    }
+    if (existing?.documents?.cv?.startsWith('/uploads/faculty/')) {
+      await deleteUploadedFile(existing.documents.cv, 'faculty').catch(() => {});
+    }
+    for (const student of existing?.students ?? []) {
+      if (student.image?.startsWith('/uploads/faculty/')) {
+        await deleteUploadedFile(student.image, 'faculty').catch(() => {});
+      }
+    }
 
     revalidatePublicPages();
     return NextResponse.json({ success: true, message: 'Faculty record deleted successfully' });

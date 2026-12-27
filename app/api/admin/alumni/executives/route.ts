@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 // GET /api/admin/alumni/executives - List all executive members
 export async function GET() {
@@ -71,14 +72,22 @@ export async function POST(request: Request) {
         });
         imagePath = saved.relativePath;
       } else if (imageUrlInput) {
-        imagePath = imageUrlInput;
+        const parsedImg = parseOptionalWebUrl(imageUrlInput, 'Image URL', true);
+        if (parsedImg.error) {
+          return NextResponse.json({ error: parsedImg.error }, { status: 400 });
+        }
+        imagePath = parsedImg.url;
       }
     } else {
       const body = await request.json();
       name = (body.name || '').trim();
       role = (body.role || '').trim();
       batch = (body.batch || '').trim() || null;
-      imagePath = body.image || null;
+      const parsedImg = parseOptionalWebUrl(body.image, 'Image URL', true);
+      if (parsedImg.error) {
+        return NextResponse.json({ error: parsedImg.error }, { status: 400 });
+      }
+      imagePath = parsedImg.url;
       if (body.isActive !== undefined) isActive = Boolean(body.isActive);
       if (body.sortOrder !== undefined) sortOrder = parseInt(body.sortOrder, 10) || 0;
     }

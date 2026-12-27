@@ -222,6 +222,8 @@ export async function handlePostEntityImages(
     const contentType = request.headers.get('content-type') || '';
     const itemsToCreate: { imagePath: string; caption: string | null }[] = [];
 
+    const uploadedPaths: string[] = [];
+
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
       const files = [
@@ -244,34 +246,50 @@ export async function handlePostEntityImages(
         );
       }
 
-      const uploadDir = `public/uploads/${config.uploadSubdir}`;
-      for (let i = 0; i < files.length; i++) {
-        const fileError = validateImageFile(files[i]);
+      // Validate all files & URLs before writing anything to disk
+      for (const file of files) {
+        const fileError = validateImageFile(file);
         if (fileError) {
           return NextResponse.json({ error: fileError }, { status: 400 });
         }
-
-        const { relativePath } = await saveImageAsWebp(
-          files[i],
-          uploadDir,
-          `${config.filenamePrefix}_${entityId.slice(0, 8)}_${i}_${randomUUID().slice(0, 6)}`,
-          { quality: 85, maxWidth: 1920 }
-        );
-        const captionEntry = rawCaptions[i];
-        itemsToCreate.push({
-          imagePath: relativePath,
-          caption: (typeof captionEntry === 'string' ? captionEntry.trim() : '') || null,
-        });
       }
 
-      for (let j = 0; j < urls.length; j++) {
-        const parsed = parseImageUrlOrError(urls[j]);
+      const validatedUrls: string[] = [];
+      for (const url of urls) {
+        const parsed = parseImageUrlOrError(url);
         if (parsed.error || !parsed.url) {
           return NextResponse.json({ error: parsed.error }, { status: 400 });
         }
+        validatedUrls.push(parsed.url);
+      }
+
+      const uploadDir = `public/uploads/${config.uploadSubdir}`;
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const { relativePath } = await saveImageAsWebp(
+            files[i],
+            uploadDir,
+            `${config.filenamePrefix}_${entityId.slice(0, 8)}_${i}_${randomUUID().slice(0, 6)}`,
+            { quality: 85, maxWidth: 1920 }
+          );
+          uploadedPaths.push(relativePath);
+          const captionEntry = rawCaptions[i];
+          itemsToCreate.push({
+            imagePath: relativePath,
+            caption: (typeof captionEntry === 'string' ? captionEntry.trim() : '') || null,
+          });
+        }
+      } catch (writeErr) {
+        for (const p of uploadedPaths) {
+          await deleteUploadedFile(p, config.uploadSubdir).catch(() => {});
+        }
+        throw writeErr;
+      }
+
+      for (let j = 0; j < validatedUrls.length; j++) {
         const captionEntry = rawCaptions[files.length + j];
         itemsToCreate.push({
-          imagePath: parsed.url,
+          imagePath: validatedUrls[j],
           caption: (typeof captionEntry === 'string' ? captionEntry.trim() : '') || null,
         });
       }
@@ -312,10 +330,18 @@ export async function handlePostEntityImages(
     }
 
     const startOrder = (await config.getLastSortOrder(entityId)) + 1;
-    const createdRows = await config.createMany(
-      entityId,
-      itemsToCreate.map((item, idx) => ({ ...item, sortOrder: startOrder + idx }))
-    );
+    let createdRows;
+    try {
+      createdRows = await config.createMany(
+        entityId,
+        itemsToCreate.map((item, idx) => ({ ...item, sortOrder: startOrder + idx }))
+      );
+    } catch (dbErr) {
+      for (const p of uploadedPaths) {
+        await deleteUploadedFile(p, config.uploadSubdir).catch(() => {});
+      }
+      throw dbErr;
+    }
 
     revalidatePublicPages();
     return NextResponse.json(createdRows.map(toRecord), { status: 201 });

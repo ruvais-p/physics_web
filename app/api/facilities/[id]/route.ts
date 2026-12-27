@@ -7,6 +7,8 @@ import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { cleanupEntityGalleryFiles } from '@/lib/entity-gallery';
+import { filterActiveEntityStudents } from '@/lib/people';
+import { deleteUploadedFile } from '@/lib/file-security';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const FACILITY_IMAGES_DIR = path.join(process.cwd(), 'public', 'uploads', 'facilities');
@@ -46,11 +48,13 @@ export async function GET(
           },
         },
         students: {
+          where: { faculty: { isActive: true } },
           select: {
             uid: true,
             name: true,
             description: true,
             image: true,
+            expiryDate: true,
             faculty: {
               select: {
                 name: true,
@@ -66,7 +70,10 @@ export async function GET(
       return NextResponse.json({ error: 'Facility not found' }, { status: 404 });
     }
 
-    return NextResponse.json(facility);
+    return NextResponse.json({
+      ...facility,
+      students: filterActiveEntityStudents(facility.students),
+    });
   } catch (error) {
     console.error('GET /api/facilities/[id] error:', error);
     return NextResponse.json({ error: 'Failed to fetch facility details' }, { status: 500 });
@@ -181,6 +188,10 @@ export async function PUT(
       },
     });
 
+    if (existingFacility.image && existingFacility.image !== newImagePath && existingFacility.image.startsWith('/uploads/facilities/')) {
+      await deleteUploadedFile(existingFacility.image, 'facilities').catch(() => {});
+    }
+
     revalidatePublicPages();
     return NextResponse.json({ success: true, facility: updatedFacility });
   } catch (error) {
@@ -207,6 +218,9 @@ export async function DELETE(
       return NextResponse.json({ error: 'Facility not found' }, { status: 404 });
     }
 
+    if (existingFacility.image?.startsWith('/uploads/facilities/')) {
+      await deleteUploadedFile(existingFacility.image, 'facilities').catch(() => {});
+    }
     await cleanupEntityGalleryFiles('facilities', id);
     await prisma.facility.delete({ where: { id } });
 

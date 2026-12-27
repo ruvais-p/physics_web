@@ -45,6 +45,8 @@ export async function GET(
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const isAttachmentOnly = ext === '.svg' || contentType === 'application/octet-stream';
+    const safeDownloadName = path.basename(filePath).replace(/["\r\n\\]/g, '_');
 
     const fileStream = fs.createReadStream(filePath);
     const webStream = new ReadableStream({
@@ -58,14 +60,21 @@ export async function GET(
       },
     });
 
+    const headers: Record<string, string> = {
+      'Content-Type': contentType,
+      'Content-Length': stat.size.toString(),
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    };
+
+    if (isAttachmentOnly) {
+      headers['Content-Disposition'] = `attachment; filename="${safeDownloadName}"`;
+      headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+    }
+
     return new NextResponse(webStream, {
       status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Content-Length': stat.size.toString(),
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-Content-Type-Options': 'nosniff',
-      },
+      headers,
     });
   } catch (error) {
     console.error('Error serving upload:', error);

@@ -4,8 +4,8 @@ import path from 'path';
 import fs from 'fs/promises';
 import { saveImageAsWebp } from '@/lib/image';
 import { getAdminSession } from '@/lib/api-auth';
-import { sanitizeWebUrl } from '@/lib/url-security';
-import { revalidatePublicPages } from '@/lib/public-cache';
+import { parseOptionalWebUrl } from '@/lib/url-security';
+import { revalidatePublicPagesAndTv } from '@/lib/public-cache';
 import { hasPdfSignature, deleteUploadedFile } from '@/lib/file-security';
 
 interface Params {
@@ -107,7 +107,11 @@ export async function PUT(request: Request, { params }: Params) {
       }
       if (formData.has('apply_link')) {
         const applyVal = (formData.get('apply_link') as string || '').trim();
-        apply_link = applyVal ? (sanitizeWebUrl(applyVal, true) || applyVal) : null;
+        const parsedApply = parseOptionalWebUrl(applyVal, 'Apply link', true);
+        if (parsedApply.error) {
+          return NextResponse.json({ error: parsedApply.error }, { status: 400 });
+        }
+        apply_link = parsedApply.url;
       }
       if (formData.has('broadcastToTv')) {
         const raw = formData.get('broadcastToTv');
@@ -130,7 +134,11 @@ export async function PUT(request: Request, { params }: Params) {
         );
         imagePath = relativePath;
       } else if (imageUrlInput) {
-        imagePath = sanitizeWebUrl(imageUrlInput) || imageUrlInput || imagePath;
+        const parsedImageUrl = parseOptionalWebUrl(imageUrlInput, 'Cover image URL', true);
+        if (parsedImageUrl.error || !parsedImageUrl.url) {
+          return NextResponse.json({ error: parsedImageUrl.error || 'Invalid cover image URL.' }, { status: 400 });
+        }
+        imagePath = parsedImageUrl.url;
       }
 
       // Handle brochure file or URL
@@ -164,7 +172,11 @@ export async function PUT(request: Request, { params }: Params) {
         brochurePath = `/uploads/events/${fileName}`;
       } else if (formData.has('brochureUrl')) {
         if (brochureUrlInput) {
-          brochurePath = sanitizeWebUrl(brochureUrlInput, true) || brochureUrlInput;
+          const parsedBrochure = parseOptionalWebUrl(brochureUrlInput, 'Brochure URL', true);
+          if (parsedBrochure.error) {
+            return NextResponse.json({ error: parsedBrochure.error }, { status: 400 });
+          }
+          brochurePath = parsedBrochure.url;
         } else {
           brochurePath = null;
         }
@@ -177,9 +189,27 @@ export async function PUT(request: Request, { params }: Params) {
       else if (body.date !== undefined) startDateStr = String(body.date).trim();
       if (body.endDate !== undefined) endDateStr = String(body.endDate).trim();
       if (body.venue !== undefined) venue = body.venue ? String(body.venue).trim() : null;
-      if (body.apply_link !== undefined) apply_link = body.apply_link ? (sanitizeWebUrl(body.apply_link, true) || String(body.apply_link)) : null;
-      if (body.brochure !== undefined) brochurePath = body.brochure ? (sanitizeWebUrl(body.brochure, true) || String(body.brochure)) : null;
-      if (body.image !== undefined && body.image.trim()) imagePath = sanitizeWebUrl(body.image) || body.image || imagePath;
+      if (body.apply_link !== undefined) {
+        const parsedApply = parseOptionalWebUrl(body.apply_link, 'Apply link', true);
+        if (parsedApply.error) {
+          return NextResponse.json({ error: parsedApply.error }, { status: 400 });
+        }
+        apply_link = parsedApply.url;
+      }
+      if (body.brochure !== undefined) {
+        const parsedBrochure = parseOptionalWebUrl(body.brochure, 'Brochure URL', true);
+        if (parsedBrochure.error) {
+          return NextResponse.json({ error: parsedBrochure.error }, { status: 400 });
+        }
+        brochurePath = parsedBrochure.url;
+      }
+      if (body.image !== undefined && String(body.image).trim()) {
+        const parsedImg = parseOptionalWebUrl(body.image, 'Cover image URL', true);
+        if (parsedImg.error || !parsedImg.url) {
+          return NextResponse.json({ error: parsedImg.error || 'Invalid cover image URL.' }, { status: 400 });
+        }
+        imagePath = parsedImg.url;
+      }
       if (body.broadcastToTv !== undefined) broadcastToTv = Boolean(body.broadcastToTv);
       if (body.tvDuration !== undefined) {
         const parsed = parseInt(String(body.tvDuration), 10);
@@ -225,7 +255,14 @@ export async function PUT(request: Request, { params }: Params) {
       RETURNING id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv AS "broadcastToTv", tv_duration AS "tvDuration", created_at AS "createdAt", updated_at AS "updatedAt"
     `;
 
-    revalidatePublicPages();
+    if (existingEvent.image && existingEvent.image !== imagePath && existingEvent.image.startsWith('/uploads/')) {
+      await deleteUploadedFile(existingEvent.image, '').catch(() => {});
+    }
+    if (existingEvent.brochure && existingEvent.brochure !== brochurePath && existingEvent.brochure.startsWith('/uploads/')) {
+      await deleteUploadedFile(existingEvent.brochure, 'events').catch(() => {});
+    }
+
+    revalidatePublicPagesAndTv();
     return NextResponse.json(result[0] || { success: true });
   } catch (error) {
     console.error('Error updating event:', error);
@@ -258,7 +295,7 @@ export async function PATCH(request: Request, { params }: Params) {
         WHERE id = ${eventId}
         RETURNING id, title, broadcast_to_tv AS "broadcastToTv"
       `;
-      revalidatePublicPages();
+      revalidatePublicPagesAndTv();
       return NextResponse.json(result[0] || { success: true });
     }
 
@@ -285,17 +322,29 @@ export async function DELETE(_request: Request, { params }: Params) {
     }
 
     const existingEvents = await prisma.$queryRaw<any[]>`
-      SELECT id, brochure FROM events WHERE id = ${eventId} LIMIT 1
+      SELECT id, image, brochure FROM events WHERE id = ${eventId} LIMIT 1
     `;
     const eventToDelete = existingEvents[0] || null;
+    const galleryImages = await prisma.eventImage.findMany({
+      where: { eventId },
+      select: { imagePath: true },
+    });
 
-    if (eventToDelete && eventToDelete.brochure) {
-      await deleteUploadedFile(eventToDelete.brochure, 'events');
+    if (eventToDelete?.image?.startsWith('/uploads/')) {
+      await deleteUploadedFile(eventToDelete.image, '').catch(() => {});
+    }
+    if (eventToDelete?.brochure?.startsWith('/uploads/')) {
+      await deleteUploadedFile(eventToDelete.brochure, 'events').catch(() => {});
+    }
+    for (const img of galleryImages) {
+      if (img.imagePath.startsWith('/uploads/')) {
+        await deleteUploadedFile(img.imagePath, 'events').catch(() => {});
+      }
     }
 
     await prisma.$executeRaw`DELETE FROM events WHERE id = ${eventId}`;
 
-    revalidatePublicPages();
+    revalidatePublicPagesAndTv();
     return NextResponse.json({ success: true, message: 'Event deleted successfully' });
   } catch (error) {
     console.error('Error deleting event:', error);

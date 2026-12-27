@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
-import { revalidatePublicPages } from '@/lib/public-cache';
+import { revalidatePublicPagesAndTv } from '@/lib/public-cache';
 import { hasPdfSignature } from '@/lib/file-security';
 import { randomUUID } from 'crypto';
 import fs from 'fs/promises';
@@ -228,7 +228,7 @@ export async function POST(request: Request) {
       createdSummary.notificationId = newNotification.id;
     }
 
-    revalidatePublicPages();
+    revalidatePublicPagesAndTv();
 
     return NextResponse.json({
       success: true,

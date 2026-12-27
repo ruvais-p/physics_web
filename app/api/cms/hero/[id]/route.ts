@@ -4,6 +4,7 @@ import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { getAdminSession } from '@/lib/api-auth';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { deleteUploadedFile } from '@/lib/file-security';
 
 // PUT update hero slide
 export async function PUT(
@@ -88,6 +89,10 @@ export async function PUT(
       },
     });
 
+    if (existingSlide.image && existingSlide.image !== imagePath && existingSlide.image.startsWith('/uploads/')) {
+      await deleteUploadedFile(existingSlide.image, '').catch(() => {});
+    }
+
     revalidatePublicPages();
     return NextResponse.json({
       success: true,
@@ -119,9 +124,18 @@ export async function DELETE(
       return NextResponse.json({ error: 'Invalid hero ID' }, { status: 400 });
     }
 
+    const existingSlide = await prisma.hero.findUnique({
+      where: { id: heroId },
+      select: { image: true },
+    });
+
     await prisma.hero.delete({
       where: { id: heroId },
     });
+
+    if (existingSlide?.image?.startsWith('/uploads/')) {
+      await deleteUploadedFile(existingSlide.image, '').catch(() => {});
+    }
 
     revalidatePublicPages();
     return NextResponse.json({

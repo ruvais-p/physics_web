@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
+import { isScholarActive } from '@/lib/people';
 
 // GET /api/public/faculty/[id] - Fetch single faculty member or scholar
 export async function GET(
@@ -136,7 +137,9 @@ export async function GET(
         socialLinks,
         customProfiles,
         type: 'faculty' as const,
-        students: faculty.students.map((s: any) => ({
+        students: faculty.students
+          .filter((s: any) => isScholarActive(s.expiryDate))
+          .map((s: any) => ({
           id: s.uid,
           name: s.name,
           description: s.description,
@@ -170,7 +173,7 @@ export async function GET(
       include: { faculty: true },
     });
 
-    if (student) {
+    if (student && isScholarActive(student.expiryDate)) {
       return NextResponse.json({
         id: student.uid,
         name: student.name,

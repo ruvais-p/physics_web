@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/api-auth';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
+import { deleteUploadedFile } from '@/lib/file-security';
 
 // GET CMS About Us record
 export async function GET() {
@@ -91,6 +92,10 @@ export async function POST(request: Request) {
           image: imagePath,
         },
       });
+    }
+
+    if (existing?.image && existing.image !== imagePath && existing.image.startsWith('/uploads/')) {
+      await deleteUploadedFile(existing.image, '').catch(() => {});
     }
 
     revalidatePublicPages();

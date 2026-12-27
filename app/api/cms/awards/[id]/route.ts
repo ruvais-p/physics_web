@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp } from '@/lib/image';
-import { sanitizeWebUrl } from '@/lib/url-security';
+import { parseOptionalDate, sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { deleteUploadedFile } from '@/lib/file-security';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -86,7 +87,14 @@ export async function PUT(request: Request, { params }: Params) {
       return NextResponse.json({ error: 'Award description is required.' }, { status: 400 });
     }
 
-    const awardDate = dateStr ? new Date(dateStr) : new Date();
+    let awardDate = existing.date;
+    if (dateStr) {
+      const parsedDate = parseOptionalDate(dateStr, 'award date');
+      if (parsedDate.error || !parsedDate.date) {
+        return NextResponse.json({ error: parsedDate.error || 'Invalid award date format.' }, { status: 400 });
+      }
+      awardDate = parsedDate.date;
+    }
 
     await prisma.award.update({
       where: { id },
@@ -98,6 +106,10 @@ export async function PUT(request: Request, { params }: Params) {
         link,
       },
     });
+
+    if (existing.image && existing.image !== (imagePath || null) && existing.image.startsWith('/uploads/')) {
+      await deleteUploadedFile(existing.image, '').catch(() => {});
+    }
 
     revalidatePublicPages();
 
@@ -117,9 +129,16 @@ export async function DELETE(_request: Request, { params }: Params) {
 
   try {
     const { id } = await params;
+    const existing = await prisma.award.findUnique({
+      where: { id },
+      select: { image: true },
+    });
     await prisma.award.delete({
       where: { id },
     });
+    if (existing?.image?.startsWith('/uploads/')) {
+      await deleteUploadedFile(existing.image, '').catch(() => {});
+    }
     revalidatePublicPages();
     return NextResponse.json({ success: true });
   } catch {

@@ -4,6 +4,8 @@ import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { getAdminSession } from '@/lib/api-auth';
 
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { deleteUploadedFile } from '@/lib/file-security';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -61,6 +63,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const contentType = request.headers.get('content-type') || '';
     const itemsToCreate: { imagePath: string; caption: string | null }[] = [];
+    const uploadedPathsToCleanup: string[] = [];
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
@@ -82,9 +85,7 @@ export async function POST(request: Request, { params }: Params) {
         ...formData.getAll('captions[]'),
       ] as string[];
 
-      // Count total incoming photos
-      const totalIncoming = files.filter(f => f && f.size > 0).length + urls.filter(u => u && u.trim()).length;
-
+      const totalIncoming = files.length + urls.length;
       if (currentImageCount + totalIncoming > MAX_PHOTOS) {
         return NextResponse.json(
           { error: `Gallery limit exceeded! Maximum ${MAX_PHOTOS} photos allowed per event. Currently has ${currentImageCount} photo(s).` },
@@ -92,52 +93,63 @@ export async function POST(request: Request, { params }: Params) {
         );
       }
 
+      // Validate all files & URLs before writing anything to disk
+      for (const file of files) {
+        if (file.size > 10 * 1024 * 1024) {
+          return NextResponse.json({ error: `File ${file.name} exceeds maximum 10MB size limit.` }, { status: 400 });
+        }
+        if (!isAllowedImageType(file.type || file.name)) {
+          return NextResponse.json({ error: `File ${file.name} is not a supported image format.` }, { status: 400 });
+        }
+      }
+
+      const validatedUrls: string[] = [];
+      for (const urlStr of urls) {
+        const parsed = parseOptionalWebUrl(urlStr, 'Image URL', true);
+        if (parsed.error || !parsed.url) {
+          return NextResponse.json({ error: parsed.error || 'Invalid image URL.' }, { status: 400 });
+        }
+        validatedUrls.push(parsed.url);
+      }
+
       const uploadDir = 'public/uploads/events';
 
-      // Save uploaded files as WebP
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        if (file && file.size > 0) {
-          // File size validation: 10MB
-          if (file.size > 10 * 1024 * 1024) {
-            return NextResponse.json({ error: `File ${file.name} exceeds maximum 10MB size limit.` }, { status: 400 });
-          }
-
-          if (!isAllowedImageType(file.type || file.name)) {
-            return NextResponse.json({ error: `File ${file.name} is not a supported image format.` }, { status: 400 });
-          }
-
+      try {
+        for (let i = 0; i < files.length; i++) {
           const { relativePath } = await saveImageAsWebp(
-            file,
+            files[i],
             uploadDir,
             `gallery_${eventId}`,
             { quality: 85, maxWidth: 1920 }
           );
-
+          uploadedPathsToCleanup.push(relativePath);
           const captionVal = rawCaptions[i] ? String(rawCaptions[i]).trim() : '';
           itemsToCreate.push({
             imagePath: relativePath,
             caption: captionVal || null,
           });
         }
+      } catch (writeErr) {
+        for (const p of uploadedPathsToCleanup) {
+          await deleteUploadedFile(p, 'events').catch(() => {});
+        }
+        throw writeErr;
       }
 
-      // Add direct URL strings
-      for (let j = 0; j < urls.length; j++) {
-        const urlStr = urls[j];
-        if (urlStr && urlStr.trim()) {
-          const captionVal = rawCaptions[files.length + j] ? String(rawCaptions[files.length + j]).trim() : '';
-          itemsToCreate.push({
-            imagePath: urlStr.trim(),
-            caption: captionVal || null,
-          });
-        }
+      for (let j = 0; j < validatedUrls.length; j++) {
+        const captionVal = rawCaptions[files.length + j] ? String(rawCaptions[files.length + j]).trim() : '';
+        itemsToCreate.push({
+          imagePath: validatedUrls[j],
+          caption: captionVal || null,
+        });
       }
     } else {
       const body = await request.json();
-      const urls: string[] = Array.isArray(body.imageUrls) ? body.imageUrls : [];
-      const bodyCaptions: string[] = Array.isArray(body.captions) ? body.captions : [];
-      
+      const urls: string[] = Array.isArray(body.imageUrls)
+        ? body.imageUrls.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+        : [];
+      const bodyCaptions: unknown[] = Array.isArray(body.captions) ? body.captions : [];
+
       if (currentImageCount + urls.length > MAX_PHOTOS) {
         return NextResponse.json(
           { error: `Gallery limit exceeded! Maximum ${MAX_PHOTOS} photos allowed per event. Currently has ${currentImageCount} photo(s).` },
@@ -145,15 +157,18 @@ export async function POST(request: Request, { params }: Params) {
         );
       }
 
-      urls.forEach((u, idx) => {
-        if (u && u.trim()) {
-          const captionVal = bodyCaptions[idx] ? String(bodyCaptions[idx]).trim() : '';
-          itemsToCreate.push({
-            imagePath: u.trim(),
-            caption: captionVal || null,
-          });
+      for (let idx = 0; idx < urls.length; idx++) {
+        const parsed = parseOptionalWebUrl(urls[idx], 'Image URL', true);
+        if (parsed.error || !parsed.url) {
+          return NextResponse.json({ error: parsed.error || 'Invalid image URL.' }, { status: 400 });
         }
-      });
+        const rawCap = bodyCaptions[idx];
+        const captionVal = typeof rawCap === 'string' ? rawCap.trim() : '';
+        itemsToCreate.push({
+          imagePath: parsed.url,
+          caption: captionVal || null,
+        });
+      }
     }
 
     if (itemsToCreate.length === 0) {
@@ -168,19 +183,27 @@ export async function POST(request: Request, { params }: Params) {
 
     const startOrder = lastImage ? lastImage.sortOrder + 1 : 1;
 
-    // Create EventImage database records
-    const createdRecords = await prisma.$transaction(
-      itemsToCreate.map((item, index) =>
-        prisma.eventImage.create({
-          data: {
-            eventId,
-            imagePath: item.imagePath,
-            caption: item.caption,
-            sortOrder: startOrder + index,
-          },
-        })
-      )
-    );
+    // Create EventImage database records (roll back saved files if DB write fails)
+    let createdRecords;
+    try {
+      createdRecords = await prisma.$transaction(
+        itemsToCreate.map((item, index) =>
+          prisma.eventImage.create({
+            data: {
+              eventId,
+              imagePath: item.imagePath,
+              caption: item.caption,
+              sortOrder: startOrder + index,
+            },
+          })
+        )
+      );
+    } catch (dbErr) {
+      for (const p of uploadedPathsToCleanup) {
+        await deleteUploadedFile(p, 'events').catch(() => {});
+      }
+      throw dbErr;
+    }
 
     revalidatePublicPages();
     return NextResponse.json(createdRecords, { status: 201 });

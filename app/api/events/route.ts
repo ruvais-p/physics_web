@@ -5,7 +5,7 @@ import fs from 'fs/promises';
 import { saveImageAsWebp } from '@/lib/image';
 import { getAdminSession } from '@/lib/api-auth';
 import { sanitizeWebUrl } from '@/lib/url-security';
-import { revalidatePublicPages } from '@/lib/public-cache';
+import { revalidatePublicPagesAndTv } from '@/lib/public-cache';
 import { hasPdfSignature } from '@/lib/file-security';
 
 // GET /api/events - Fetch all events ordered by startDate desc
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
       RETURNING id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv AS "broadcastToTv", tv_duration AS "tvDuration", created_at AS "createdAt", updated_at AS "updatedAt"
     `;
 
-    revalidatePublicPages();
+    revalidatePublicPagesAndTv();
     return NextResponse.json(result[0] || { success: true }, { status: 201 });
   } catch (error) {
     console.error('Error creating event:', error);

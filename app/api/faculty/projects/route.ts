@@ -3,19 +3,8 @@ import { cookies } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { verifyFacultyToken } from '@/lib/auth';
-
-// Helper to determine project status based on endDate
-function calculateStatus(endDateInput: string | null | undefined): string {
-  if (!endDateInput || !endDateInput.trim()) {
-    return 'Ongoing';
-  }
-  const end = new Date(endDateInput);
-  if (isNaN(end.getTime())) {
-    return 'Ongoing';
-  }
-  const now = new Date();
-  return end < now ? 'Completed' : 'Ongoing';
-}
+import { calculateProjectStatus } from '@/lib/people';
+import { parseOptionalDate, parseOptionalWebUrl } from '@/lib/url-security';
 
 // GET /api/faculty/projects - Fetch logged-in faculty's projects
 export async function GET() {
@@ -81,7 +70,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Project Title is required.' }, { status: 400 });
     }
 
-    const status = calculateStatus(endDate);
+    const parsedStart = parseOptionalDate(startDate, 'start date');
+    if (parsedStart.error) {
+      return NextResponse.json({ error: parsedStart.error }, { status: 400 });
+    }
+    const parsedEnd = parseOptionalDate(endDate, 'end date');
+    if (parsedEnd.error) {
+      return NextResponse.json({ error: parsedEnd.error }, { status: 400 });
+    }
+    const parsedLink = parseOptionalWebUrl(externalLink, 'External link', false);
+    if (parsedLink.error) {
+      return NextResponse.json({ error: parsedLink.error }, { status: 400 });
+    }
+
+    const status = calculateProjectStatus(parsedEnd.date);
 
     const newProject = await prisma.facultyProject.create({
       data: {
@@ -91,9 +93,9 @@ export async function POST(request: Request) {
         agency: agency?.trim() || null,
         role: role?.trim() || 'Principal Investigator',
         funding: funding?.trim() || null,
-        startDate: startDate ? new Date(startDate) : null,
-        endDate: endDate ? new Date(endDate) : null,
-        externalLink: externalLink?.trim() || null,
+        startDate: parsedStart.date,
+        endDate: parsedEnd.date,
+        externalLink: parsedLink.url,
         otherFaculty: otherFaculty?.trim() || null,
         status,
       },

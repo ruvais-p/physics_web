@@ -3,41 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { revalidatePublicPages } from '@/lib/public-cache';
-import fs from 'fs/promises';
-import path from 'path';
-
-// Helper to save proof documents (PDF or image)
-async function saveProofDocument(file: File): Promise<string> {
-  const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
-  const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'alumni', 'proofs');
-  await fs.mkdir(uploadDir, { recursive: true });
-
-  const timestamp = Date.now();
-  const sanitizedName = path.parse(file.name).name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
-
-  if (isPdf) {
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const fileName = `proof_${timestamp}_${sanitizedName || 'doc'}.pdf`;
-    await fs.writeFile(path.join(uploadDir, fileName), buffer);
-    return `/uploads/alumni/proofs/${fileName}`;
-  } else if (isAllowedImageType(file.type || file.name)) {
-    const saved = await saveImageAsWebp(file, 'public/uploads/alumni/proofs', 'proof_doc', {
-      maxWidth: 1600,
-      maxHeight: 1600,
-      quality: 85,
-    });
-    return saved.relativePath;
-  } else {
-    // Other file fallback
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const ext = path.extname(file.name) || '.bin';
-    const fileName = `proof_${timestamp}_${sanitizedName}${ext}`;
-    await fs.writeFile(path.join(uploadDir, fileName), buffer);
-    return `/uploads/alumni/proofs/${fileName}`;
-  }
-}
+import { saveAlumniProofDocument } from '@/lib/file-security';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 // GET /api/admin/alumni/programs - List all sponsored programs
 export async function GET() {
@@ -112,7 +79,11 @@ export async function POST(request: Request) {
         });
         photoPath = saved.relativePath;
       } else if (photoUrlInput) {
-        photoPath = photoUrlInput;
+        const parsedPhoto = parseOptionalWebUrl(photoUrlInput, 'Photo URL', true);
+        if (parsedPhoto.error) {
+          return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+        }
+        photoPath = parsedPhoto.url;
       }
 
       // 2. Upload proof document (PDF or image)
@@ -120,9 +91,17 @@ export async function POST(request: Request) {
       const proofUrlInput = (formData.get('proofUrl') as string || '').trim();
 
       if (proofFile && proofFile.size > 0) {
-        proofPath = await saveProofDocument(proofFile);
+        const savedProof = await saveAlumniProofDocument(proofFile);
+        if (savedProof.error) {
+          return NextResponse.json({ error: savedProof.error }, { status: 400 });
+        }
+        proofPath = savedProof.path ?? null;
       } else if (proofUrlInput) {
-        proofPath = proofUrlInput;
+        const parsedProof = parseOptionalWebUrl(proofUrlInput, 'Proof URL', true);
+        if (parsedProof.error) {
+          return NextResponse.json({ error: parsedProof.error }, { status: 400 });
+        }
+        proofPath = parsedProof.url;
       }
     } else {
       const body = await request.json();
@@ -131,8 +110,16 @@ export async function POST(request: Request) {
       date = (body.date || '').trim();
       sponsor = (body.sponsor || '').trim() || null;
       desc = (body.desc || '').trim();
-      photoPath = body.photo || null;
-      proofPath = body.proofUrl || null;
+      const parsedPhoto = parseOptionalWebUrl(body.photo, 'Photo URL', true);
+      if (parsedPhoto.error) {
+        return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+      }
+      const parsedProof = parseOptionalWebUrl(body.proofUrl, 'Proof URL', true);
+      if (parsedProof.error) {
+        return NextResponse.json({ error: parsedProof.error }, { status: 400 });
+      }
+      photoPath = parsedPhoto.url;
+      proofPath = parsedProof.url;
       if (body.isRecurring !== undefined) isRecurring = Boolean(body.isRecurring);
       if (body.sortOrder !== undefined) sortOrder = parseInt(body.sortOrder, 10) || 0;
     }

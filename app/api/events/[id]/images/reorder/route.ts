@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
+import { revalidatePublicPages } from '@/lib/public-cache';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -43,6 +44,7 @@ export async function PUT(request: Request, { params }: Params) {
       orderBy: { sortOrder: 'asc' },
     });
 
+    revalidatePublicPages();
     return NextResponse.json(updatedImages);
   } catch (error) {
     console.error('Error reordering event gallery images:', error);

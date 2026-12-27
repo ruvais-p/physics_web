@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { verifyFacultyToken } from '@/lib/auth';
+import { parseOptionalDate, parseOptionalWebUrl } from '@/lib/url-security';
 
 // GET /api/faculty/publications - Fetch logged-in faculty's publications
 export async function GET() {
@@ -53,14 +54,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Publication Title is required.' }, { status: 400 });
     }
 
+    const parsedDate = parseOptionalDate(publicationDate, 'publication date');
+    if (parsedDate.error) {
+      return NextResponse.json({ error: parsedDate.error }, { status: 400 });
+    }
+    const parsedLink = parseOptionalWebUrl(externalLink, 'External link', false);
+    if (parsedLink.error) {
+      return NextResponse.json({ error: parsedLink.error }, { status: 400 });
+    }
+
     const newPublication = await prisma.facultyPublication.create({
       data: {
         facultyId: payload.id,
         title: title.trim(),
         journal: journal?.trim() || null,
         authors: authors?.trim() || null,
-        publicationDate: publicationDate ? new Date(publicationDate) : null,
-        externalLink: externalLink?.trim() || null,
+        publicationDate: parsedDate.date,
+        externalLink: parsedLink.url,
         doi: doi?.trim() || null,
         category: category?.trim() || 'Journal Article',
         description: description?.trim() || null,

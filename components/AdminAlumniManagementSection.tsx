@@ -369,6 +369,8 @@ export default function AdminAlumniManagementSection() {
         formData.append('image', execForm.imageFile);
       } else if (execForm.imageUrl) {
         formData.append('imageUrl', execForm.imageUrl);
+      } else if (editingExec) {
+        formData.append('removeImage', 'true');
       }
 
       const url = editingExec
@@ -455,6 +457,8 @@ export default function AdminAlumniManagementSection() {
         formData.append('photo', achForm.photoFile);
       } else if (achForm.photoUrl) {
         formData.append('photoUrl', achForm.photoUrl);
+      } else if (editingAch) {
+        formData.append('removePhoto', 'true');
       }
 
       const url = editingAch
@@ -548,12 +552,16 @@ export default function AdminAlumniManagementSection() {
         formData.append('photo', progForm.photoFile);
       } else if (progForm.photoUrl) {
         formData.append('photoUrl', progForm.photoUrl);
+      } else if (editingProg) {
+        formData.append('removePhoto', 'true');
       }
 
       if (progForm.proofFile) {
         formData.append('proofFile', progForm.proofFile);
       } else if (progForm.proofUrl) {
         formData.append('proofUrl', progForm.proofUrl);
+      } else if (editingProg) {
+        formData.append('removeProof', 'true');
       }
 
       const url = editingProg

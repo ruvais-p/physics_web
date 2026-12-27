@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { verifyFacultyToken } from '@/lib/auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
+import { parseOptionalDate } from '@/lib/url-security';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const STUDENTS_DIR = path.join(process.cwd(), 'public', 'uploads', 'faculty', 'students');
@@ -87,8 +88,11 @@ export async function POST(request: Request) {
       imagePath = relativePath;
     }
 
-    const expiryDateRaw = formData.get('expiryDate') as string | null;
-    const expiryDate = expiryDateRaw && expiryDateRaw.trim() ? new Date(expiryDateRaw.trim()) : null;
+    const parsedExpiry = parseOptionalDate(formData.get('expiryDate'), 'expiry date');
+    if (parsedExpiry.error) {
+      return NextResponse.json({ error: parsedExpiry.error }, { status: 400 });
+    }
+    const expiryDate = parsedExpiry.date;
 
     const newStudent = await prisma.facultyStudent.create({
       data: {

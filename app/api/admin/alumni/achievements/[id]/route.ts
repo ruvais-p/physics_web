@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { deleteUploadedFile } from '@/lib/file-security';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 // PUT /api/admin/alumni/achievements/[id] - Update an achievement
 export async function PUT(
@@ -47,7 +49,7 @@ export async function PUT(
       }
 
       const photoFile = formData.get('photo') as File | null;
-      const photoUrlInput = (formData.get('photoUrl') as string || '').trim();
+      const removePhoto = formData.get('removePhoto') === 'true';
 
       if (photoFile && photoFile.size > 0) {
         if (!isAllowedImageType(photoFile.type || photoFile.name)) {
@@ -62,11 +64,18 @@ export async function PUT(
           quality: 85,
         });
         photoPath = saved.relativePath;
-      } else if (photoUrlInput !== undefined) {
+      } else if (removePhoto) {
+        photoPath = null;
+      } else if (formData.has('photoUrl')) {
+        const photoUrlInput = (formData.get('photoUrl') as string || '').trim();
         if (photoUrlInput === '' || photoUrlInput === 'null') {
           photoPath = null;
         } else {
-          photoPath = photoUrlInput;
+          const parsedPhoto = parseOptionalWebUrl(photoUrlInput, 'Photo URL', true);
+          if (parsedPhoto.error) {
+            return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+          }
+          photoPath = parsedPhoto.url;
         }
       }
     } else {
@@ -76,7 +85,13 @@ export async function PUT(
       if (body.batch !== undefined) batch = (body.batch || '').trim() || null;
       if (body.date !== undefined) date = (body.date || '').trim();
       if (body.desc !== undefined) desc = (body.desc || '').trim();
-      if (body.photo !== undefined) photoPath = body.photo || null;
+      if (body.photo !== undefined) {
+        const parsedPhoto = parseOptionalWebUrl(body.photo, 'Photo URL', true);
+        if (parsedPhoto.error) {
+          return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+        }
+        photoPath = parsedPhoto.url;
+      }
       if (body.sortOrder !== undefined) sortOrder = parseInt(body.sortOrder, 10) || 0;
     }
 
@@ -105,6 +120,10 @@ export async function PUT(
         sortOrder,
       },
     });
+
+    if (existing.photo && existing.photo !== photoPath && existing.photo.startsWith('/uploads/alumni/')) {
+      await deleteUploadedFile(existing.photo, 'alumni').catch(() => {});
+    }
 
     revalidatePublicPages();
 
@@ -138,6 +157,10 @@ export async function DELETE(
     await prisma.alumniAchievement.delete({
       where: { id },
     });
+
+    if (existing.photo && existing.photo.startsWith('/uploads/alumni/')) {
+      await deleteUploadedFile(existing.photo, 'alumni').catch(() => {});
+    }
 
     revalidatePublicPages();
 

@@ -7,6 +7,8 @@ import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { cleanupEntityGalleryFiles } from '@/lib/entity-gallery';
+import { filterActiveEntityStudents } from '@/lib/people';
+import { deleteUploadedFile } from '@/lib/file-security';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const LAB_IMAGES_DIR = path.join(process.cwd(), 'public', 'uploads', 'research-labs');
@@ -46,11 +48,13 @@ export async function GET(
           },
         },
         students: {
+          where: { faculty: { isActive: true } },
           select: {
             uid: true,
             name: true,
             description: true,
             image: true,
+            expiryDate: true,
             faculty: {
               select: {
                 name: true,
@@ -66,7 +70,10 @@ export async function GET(
       return NextResponse.json({ error: 'Research laboratory not found' }, { status: 404 });
     }
 
-    return NextResponse.json(lab);
+    return NextResponse.json({
+      ...lab,
+      students: filterActiveEntityStudents(lab.students),
+    });
   } catch (error) {
     console.error('GET /api/research/[id] error:', error);
     return NextResponse.json({ error: 'Failed to fetch research laboratory details' }, { status: 500 });
@@ -180,6 +187,10 @@ export async function PUT(
       },
     });
 
+    if (existingLab.image && existingLab.image !== newImagePath && existingLab.image.startsWith('/uploads/research-labs/')) {
+      await deleteUploadedFile(existingLab.image, 'research-labs').catch(() => {});
+    }
+
     revalidatePublicPages();
     return NextResponse.json({ success: true, lab: updatedLab });
   } catch (error) {
@@ -206,6 +217,9 @@ export async function DELETE(
       return NextResponse.json({ error: 'Research laboratory not found' }, { status: 404 });
     }
 
+    if (existingLab.image?.startsWith('/uploads/research-labs/')) {
+      await deleteUploadedFile(existingLab.image, 'research-labs').catch(() => {});
+    }
     await cleanupEntityGalleryFiles('research', id);
     await prisma.researchLab.delete({ where: { id } });
 

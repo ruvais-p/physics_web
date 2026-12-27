@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
-import { revalidatePublicPages } from '@/lib/public-cache';
+import { revalidatePublicPagesAndTv } from '@/lib/public-cache';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { hasPdfSignature } from '@/lib/file-security';
 import fs from 'fs/promises';
@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       },
     });
 
-    revalidatePublicPages();
+    revalidatePublicPagesAndTv();
     return NextResponse.json(newNotification, { status: 201 });
   } catch (error) {
     console.error('Error creating notification:', error);

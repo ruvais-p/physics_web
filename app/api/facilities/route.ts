@@ -6,6 +6,7 @@ import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { filterActiveEntityStudents } from '@/lib/people';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 const FACILITY_IMAGES_DIR = path.join(process.cwd(), 'public', 'uploads', 'facilities');
@@ -39,11 +40,13 @@ export async function GET() {
           },
         },
         students: {
+          where: { faculty: { isActive: true } },
           select: {
             uid: true,
             name: true,
             description: true,
             image: true,
+            expiryDate: true,
             faculty: {
               select: {
                 name: true,
@@ -55,7 +58,12 @@ export async function GET() {
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
 
-    return NextResponse.json(facilities);
+    return NextResponse.json(
+      facilities.map((facility) => ({
+        ...facility,
+        students: filterActiveEntityStudents(facility.students),
+      }))
+    );
   } catch (error) {
     console.error('GET /api/facilities error:', error);
     return NextResponse.json({ error: 'Failed to fetch facilities' }, { status: 500 });

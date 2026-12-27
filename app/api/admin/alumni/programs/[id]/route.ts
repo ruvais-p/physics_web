@@ -3,40 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { revalidatePublicPages } from '@/lib/public-cache';
-import fs from 'fs/promises';
-import path from 'path';
-
-// Helper to save proof documents (PDF or image)
-async function saveProofDocument(file: File): Promise<string> {
-  const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
-  const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'alumni', 'proofs');
-  await fs.mkdir(uploadDir, { recursive: true });
-
-  const timestamp = Date.now();
-  const sanitizedName = path.parse(file.name).name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
-
-  if (isPdf) {
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const fileName = `proof_${timestamp}_${sanitizedName || 'doc'}.pdf`;
-    await fs.writeFile(path.join(uploadDir, fileName), buffer);
-    return `/uploads/alumni/proofs/${fileName}`;
-  } else if (isAllowedImageType(file.type || file.name)) {
-    const saved = await saveImageAsWebp(file, 'public/uploads/alumni/proofs', 'proof_doc', {
-      maxWidth: 1600,
-      maxHeight: 1600,
-      quality: 85,
-    });
-    return saved.relativePath;
-  } else {
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const ext = path.extname(file.name) || '.bin';
-    const fileName = `proof_${timestamp}_${sanitizedName}${ext}`;
-    await fs.writeFile(path.join(uploadDir, fileName), buffer);
-    return `/uploads/alumni/proofs/${fileName}`;
-  }
-}
+import { deleteUploadedFile, saveAlumniProofDocument } from '@/lib/file-security';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 // PUT /api/admin/alumni/programs/[id] - Update a sponsored program
 export async function PUT(
@@ -88,7 +56,7 @@ export async function PUT(
       }
 
       const photoFile = formData.get('photo') as File | null;
-      const photoUrlInput = (formData.get('photoUrl') as string || '').trim();
+      const removePhoto = formData.get('removePhoto') === 'true';
 
       if (photoFile && photoFile.size > 0) {
         if (!isAllowedImageType(photoFile.type || photoFile.name)) {
@@ -103,24 +71,42 @@ export async function PUT(
           quality: 85,
         });
         photoPath = saved.relativePath;
-      } else if (photoUrlInput !== undefined) {
+      } else if (removePhoto) {
+        photoPath = null;
+      } else if (formData.has('photoUrl')) {
+        const photoUrlInput = (formData.get('photoUrl') as string || '').trim();
         if (photoUrlInput === '' || photoUrlInput === 'null') {
           photoPath = null;
         } else {
-          photoPath = photoUrlInput;
+          const parsedPhoto = parseOptionalWebUrl(photoUrlInput, 'Photo URL', true);
+          if (parsedPhoto.error) {
+            return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+          }
+          photoPath = parsedPhoto.url;
         }
       }
 
       const proofFile = formData.get('proofFile') as File | null;
-      const proofUrlInput = (formData.get('proofUrl') as string || '').trim();
+      const removeProof = formData.get('removeProof') === 'true';
 
       if (proofFile && proofFile.size > 0) {
-        proofPath = await saveProofDocument(proofFile);
-      } else if (proofUrlInput !== undefined) {
+        const savedProof = await saveAlumniProofDocument(proofFile);
+        if (savedProof.error) {
+          return NextResponse.json({ error: savedProof.error }, { status: 400 });
+        }
+        proofPath = savedProof.path ?? null;
+      } else if (removeProof) {
+        proofPath = null;
+      } else if (formData.has('proofUrl')) {
+        const proofUrlInput = (formData.get('proofUrl') as string || '').trim();
         if (proofUrlInput === '' || proofUrlInput === 'null') {
           proofPath = null;
         } else {
-          proofPath = proofUrlInput;
+          const parsedProof = parseOptionalWebUrl(proofUrlInput, 'Proof URL', true);
+          if (parsedProof.error) {
+            return NextResponse.json({ error: parsedProof.error }, { status: 400 });
+          }
+          proofPath = parsedProof.url;
         }
       }
     } else {
@@ -130,8 +116,20 @@ export async function PUT(
       if (body.date !== undefined) date = (body.date || '').trim();
       if (body.sponsor !== undefined) sponsor = (body.sponsor || '').trim() || null;
       if (body.desc !== undefined) desc = (body.desc || '').trim();
-      if (body.photo !== undefined) photoPath = body.photo || null;
-      if (body.proofUrl !== undefined) proofPath = body.proofUrl || null;
+      if (body.photo !== undefined) {
+        const parsedPhoto = parseOptionalWebUrl(body.photo, 'Photo URL', true);
+        if (parsedPhoto.error) {
+          return NextResponse.json({ error: parsedPhoto.error }, { status: 400 });
+        }
+        photoPath = parsedPhoto.url;
+      }
+      if (body.proofUrl !== undefined) {
+        const parsedProof = parseOptionalWebUrl(body.proofUrl, 'Proof URL', true);
+        if (parsedProof.error) {
+          return NextResponse.json({ error: parsedProof.error }, { status: 400 });
+        }
+        proofPath = parsedProof.url;
+      }
       if (body.isRecurring !== undefined) isRecurring = Boolean(body.isRecurring);
       if (body.sortOrder !== undefined) sortOrder = parseInt(body.sortOrder, 10) || 0;
     }
@@ -163,6 +161,13 @@ export async function PUT(
         sortOrder,
       },
     });
+
+    if (existing.photo && existing.photo !== photoPath && existing.photo.startsWith('/uploads/alumni/')) {
+      await deleteUploadedFile(existing.photo, 'alumni').catch(() => {});
+    }
+    if (existing.proofUrl && existing.proofUrl !== proofPath && existing.proofUrl.startsWith('/uploads/alumni/')) {
+      await deleteUploadedFile(existing.proofUrl, 'alumni').catch(() => {});
+    }
 
     revalidatePublicPages();
 
@@ -196,6 +201,13 @@ export async function DELETE(
     await prisma.alumniSponsoredProgram.delete({
       where: { id },
     });
+
+    if (existing.photo && existing.photo.startsWith('/uploads/alumni/')) {
+      await deleteUploadedFile(existing.photo, 'alumni').catch(() => {});
+    }
+    if (existing.proofUrl && existing.proofUrl.startsWith('/uploads/alumni/')) {
+      await deleteUploadedFile(existing.proofUrl, 'alumni').catch(() => {});
+    }
 
     revalidatePublicPages();
 

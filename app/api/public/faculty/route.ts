@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isScholarActive } from '@/lib/people';
+import { sanitizeWebUrl } from '@/lib/url-security';
 
 // GET /api/public/faculty - Fetch all active faculty members for public pages
 export async function GET() {
@@ -43,12 +45,14 @@ export async function GET() {
         room: f.room || 'Department Building',
         bio: f.descriptionRecord?.description || f.bio || 'Faculty member in the Department of Physics.',
         image: f.documents?.image || '/faculty.png',
-        cvUrl: f.documents?.cv || null,
+        cvUrl: sanitizeWebUrl(f.documents?.cv) || null,
         isRetired: Boolean(f.isRetired),
         socialLinks,
         customProfiles,
         type: 'faculty' as const,
-        students: f.students.map((s: any) => ({
+        students: f.students
+          .filter((s: any) => isScholarActive(s.expiryDate))
+          .map((s: any) => ({
           id: s.uid,
           name: s.name,
           description: s.description,

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
-import { revalidatePublicPages } from '@/lib/public-cache';
+import { revalidatePublicPagesAndTv } from '@/lib/public-cache';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { hasPdfSignature, deleteUploadedFile } from '@/lib/file-security';
 import fs from 'fs/promises';
@@ -132,7 +132,7 @@ export async function PUT(
       },
     });
 
-    revalidatePublicPages();
+    revalidatePublicPagesAndTv();
     return NextResponse.json(updatedNotification);
   } catch (error) {
     console.error('Error updating notification:', error);
@@ -163,7 +163,7 @@ export async function DELETE(
       where: { id },
     });
 
-    revalidatePublicPages();
+    revalidatePublicPagesAndTv();
     return NextResponse.json({ success: true, message: 'Notification deleted' });
   } catch (error) {
     console.error('Error deleting notification:', error);

@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { saveImageAsWebp, isAllowedImageType } from '@/lib/image';
 import { revalidatePublicPages } from '@/lib/public-cache';
+import { deleteUploadedFile } from '@/lib/file-security';
+import { parseOptionalWebUrl } from '@/lib/url-security';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -70,7 +72,13 @@ export async function PUT(request: Request, context: RouteContext) {
       if (body.email !== undefined) email = (body.email || '').trim() || null;
       if (body.phone !== undefined) phone = (body.phone || '').trim() || null;
       if (body.room !== undefined) room = (body.room || '').trim() || null;
-      if (body.image !== undefined) imagePath = body.image || null;
+      if (body.image !== undefined) {
+        const parsedImg = parseOptionalWebUrl(body.image, 'Image URL', true);
+        if (parsedImg.error) {
+          return NextResponse.json({ error: parsedImg.error }, { status: 400 });
+        }
+        imagePath = parsedImg.url;
+      }
       if (body.isActive !== undefined) isActive = Boolean(body.isActive);
       if (body.sortOrder !== undefined) sortOrder = Number(body.sortOrder) || 0;
     }
@@ -95,6 +103,10 @@ export async function PUT(request: Request, context: RouteContext) {
         sortOrder,
       },
     });
+
+    if (existing.image && existing.image !== imagePath && existing.image.startsWith('/uploads/staff/')) {
+      await deleteUploadedFile(existing.image, 'staff').catch(() => {});
+    }
 
     revalidatePublicPages();
 
@@ -123,6 +135,10 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     await prisma.staff.delete({ where: { id } });
+
+    if (existing.image && existing.image.startsWith('/uploads/staff/')) {
+      await deleteUploadedFile(existing.image, 'staff').catch(() => {});
+    }
 
     revalidatePublicPages();
 

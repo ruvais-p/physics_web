@@ -1,6 +1,38 @@
 import { prisma } from '@/lib/prisma';
 import type { FacultyMember, Scholar, StaffMember } from '@/lib/data';
 
+/** Returns true when a research scholar has no expiryDate or it has not passed today's end-of-day. */
+export function isScholarActive(
+  expiryDate?: Date | string | null,
+  now: Date = new Date()
+): boolean {
+  if (!expiryDate) return true;
+  const exp = new Date(expiryDate);
+  if (isNaN(exp.getTime())) return true;
+  exp.setHours(23, 59, 59, 999);
+  return exp >= now;
+}
+
+/** Filters expired scholars and strips internal expiryDate from entity student lists. */
+export function filterActiveEntityStudents<T extends { expiryDate?: Date | string | null }>(
+  students: T[]
+): Array<Omit<T, 'expiryDate'>> {
+  const now = new Date();
+  return students
+    .filter((s) => isScholarActive(s.expiryDate, now))
+    .map((s) => {
+      const rest = { ...s };
+      delete rest.expiryDate;
+      return rest as Omit<T, 'expiryDate'>;
+    });
+}
+
+/** Computes project status ('Ongoing' or 'Completed') from a parsed optional end date. */
+export function calculateProjectStatus(endDate: Date | null): string {
+  if (!endDate) return 'Ongoing';
+  return endDate < new Date() ? 'Completed' : 'Ongoing';
+}
+
 /**
  * Fetches active faculty members and active (non-expired) research scholars.
  */
@@ -58,12 +90,7 @@ export async function getPeople(): Promise<{
     const now = new Date();
     const scholars: Scholar[] = records.flatMap((record) =>
       record.students
-        .filter((student) => {
-          if (!student.expiryDate) return true;
-          const exp = new Date(student.expiryDate);
-          exp.setHours(23, 59, 59, 999);
-          return exp >= now;
-        })
+        .filter((student) => isScholarActive(student.expiryDate, now))
         .map((student) => ({
           id: student.uid,
           name: student.name,

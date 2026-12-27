@@ -40,7 +40,6 @@ export async function GET() {
       select: { bio: true },
     });
 
-    revalidatePublicPages();
     return NextResponse.json({
       uid: doc?.uid || null,
       facultyId: payload.id,
@@ -95,6 +94,8 @@ export async function PUT(request: Request) {
       where: { id: payload.id },
       data: { bio: bioSnippet },
     });
+
+    revalidatePublicPages();
 
     return NextResponse.json({
       success: true,

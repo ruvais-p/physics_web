@@ -5,6 +5,7 @@ import { getAdminSession } from '@/lib/api-auth';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import { revalidatePublicPages } from '@/lib/public-cache';
 import { DEFAULT_PAGE_HEROES } from '@/lib/page-hero';
+import { deleteUploadedFile } from '@/lib/file-security';
 
 interface RouteContext {
   params: Promise<{ pageKey: string }>;
@@ -117,6 +118,10 @@ export async function POST(request: Request, context: RouteContext) {
         image: imagePath,
       },
     });
+
+    if (existing?.image && existing.image !== imagePath && existing.image.startsWith('/uploads/')) {
+      await deleteUploadedFile(existing.image, '').catch(() => {});
+    }
 
     revalidatePublicPages();
 
