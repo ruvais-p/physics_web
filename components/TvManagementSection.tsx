@@ -29,7 +29,7 @@ import {
   TableCell,
 } from '@/components/ui/table';
 
-interface TvEvent {
+export interface TvEvent {
   id: number;
   title: string;
   description: string;
@@ -87,6 +87,7 @@ export default function TvManagementSection({
         fetch('/api/display/events', { cache: 'no-store' }),
       ]);
 
+      if (!eventsRes.ok || !displayRes.ok) throw new Error('TV data unavailable');
       if (eventsRes.ok) {
         const eventsData = await eventsRes.json();
         setAllEvents(Array.isArray(eventsData) ? eventsData : []);
@@ -144,7 +145,7 @@ export default function TvManagementSection({
 
     try {
       const res = await fetch(`/api/events/${eventItem.id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           broadcastToTv: newStatus,
@@ -204,14 +205,20 @@ export default function TvManagementSection({
       if (onEventEdited) onEventEdited();
     } catch (err) {
       console.error('Failed to update duration:', err);
+      setErrorMsg('Could not update slide duration.');
       fetchData();
     } finally {
       setActionLoadingId(null);
     }
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(displayUrl);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(displayUrl);
+    } catch {
+      setErrorMsg('Copy this TV address manually: ' + displayUrl);
+      return;
+    }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };
@@ -265,7 +272,7 @@ export default function TvManagementSection({
               className="inline-flex items-center gap-2"
             >
               <Tv className="w-4 h-4" />
-              <span>Launch /display Screen</span>
+              <span>Open TV display</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-80" />
             </a>
           </Button>
@@ -301,7 +308,7 @@ export default function TvManagementSection({
           </div>
           <p className="text-xs text-slate-500 mt-1">
             {activeTvEvents.length === 0
-              ? 'Showing 3 recent fallback events'
+              ? 'No events selected'
               : 'Explicitly flagged events in rotation'}
           </p>
         </Card>
@@ -314,12 +321,12 @@ export default function TvManagementSection({
             </div>
           </div>
           <div className="text-3xl font-extrabold font-serif text-slate-900 mt-2">
-            {activeTvEvents.length > 0 ? `${totalCycleSeconds}s` : '36s'}
+            {activeTvEvents.length > 0 ? `${totalCycleSeconds}s` : '—'}
           </div>
           <p className="text-xs text-slate-500 mt-1">
             {activeTvEvents.length > 0
               ? `Avg ${(totalCycleSeconds / activeTvEvents.length).toFixed(0)}s per slide`
-              : 'Default 12s per fallback slide'}
+              : 'No slides in rotation'}
           </p>
         </Card>
 
@@ -376,7 +383,7 @@ export default function TvManagementSection({
               </Badge>
             </CardTitle>
             <p className="text-xs text-slate-500 mt-1">
-              Events listed here rotate continuously on every connected Smart TV screen.
+              Selected events rotate on the TV display.
             </p>
           </div>
 
@@ -391,7 +398,7 @@ export default function TvManagementSection({
               <Tv className="w-10 h-10 mx-auto text-slate-400" />
               <p className="text-base font-semibold text-slate-800">No events currently flagged for TV</p>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                When no events are explicitly flagged, the TV screen automatically rotates the 3 most recent department events as fallback.
+                The department logo and active notices are shown until you select an event.
               </p>
             </div>
           ) : (

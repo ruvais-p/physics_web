@@ -1,6 +1,6 @@
 import CoursesPageClient from '@/components/CoursesPageClient';
 import type { CourseWithSchemes } from '@/components/CourseCard';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { getPageHero } from '@/lib/page-hero';
 import { getCourseOrderFallback } from '@/lib/nav-programmes';
 

@@ -1,5 +1,5 @@
 import Hero from '@/components/Hero';
-import { StaffDirectorySection } from '@/components/PeopleDirectorySections';
+import PeopleDirectory from '@/components/PeopleDirectory';
 import { getPageHero } from '@/lib/page-hero';
 import { getOfficeStaff } from '@/lib/people';
 
@@ -20,9 +20,7 @@ export default async function StaffMembersPage() {
         bgImage={heroData.image}
       />
 
-      <div className="space-y-20 pt-10">
-        <StaffDirectorySection staffList={staffList} showEmptyState />
-      </div>
+      <PeopleDirectory staffList={staffList} section="staff" />
     </div>
   );
 }

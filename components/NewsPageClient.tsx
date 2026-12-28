@@ -86,7 +86,7 @@ export default function NewsPageClient({
 
       {/* Tab Selector Bar - Matching programs page aesthetic */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center pt-6">
-        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-white/95 backdrop-blur-xl border border-cyan-accent/30 shadow-lg rounded-2xl sm:rounded-3xl">
+        <div className="section-tabs">
           <button
             type="button"
             onClick={() => handleTabClick('news')}
@@ -165,7 +165,7 @@ export default function NewsPageClient({
                         <h3 className="font-sans text-lg sm:text-xl font-bold text-oxford leading-snug group-hover:text-cyan-accent transition-colors line-clamp-2">
                           {item.title}
                         </h3>
-                        <p className="text-slate-600 text-sm sm:text-base leading-relaxed text-justify font-sans">
+                        <p className="text-slate-600 text-sm sm:text-base leading-relaxed text-pretty font-sans">
                           {item.desc}
                         </p>
                       </div>
@@ -242,7 +242,7 @@ export default function NewsPageClient({
                         <h3 className="font-sans text-lg sm:text-xl font-bold text-oxford leading-snug group-hover:text-cyan-accent transition-colors line-clamp-2">
                           {award.title}
                         </h3>
-                        <p className="text-slate-600 text-sm sm:text-base leading-relaxed text-justify font-sans">
+                        <p className="text-slate-600 text-sm sm:text-base leading-relaxed text-pretty font-sans">
                           {award.description}
                         </p>
                       </div>

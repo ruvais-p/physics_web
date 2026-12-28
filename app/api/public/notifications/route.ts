@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
 
 export async function GET() {
@@ -22,7 +22,7 @@ export async function GET() {
     });
 
     return NextResponse.json(
-      notifications.map((item: any) => ({
+      notifications.map((item) => ({
         id: item.id,
         title: item.title,
         content: item.content,

@@ -18,6 +18,7 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  devIndicators: false, // Keep the Next.js badge off local presentation screens.
   poweredByHeader: false,
   serverExternalPackages: ['sharp'],
   images: {

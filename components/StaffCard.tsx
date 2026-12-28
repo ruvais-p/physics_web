@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Portrait from './Portrait';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import type { StaffMember } from '@/lib/data';
 
@@ -13,13 +13,7 @@ export default function StaffCard({ person }: StaffCardProps) {
     <div className="render-lazy group staff-member-card flex flex-col h-full space-y-3 font-sans transition-all duration-300">
       {/* Top Image */}
       <div className="relative w-full aspect-square overflow-hidden rounded-3xl bg-slate-50 border border-slate-100/80 shadow-sm">
-        <Image
-          src={person.image || '/faculty.png'}
-          alt={person.name}
-          fill
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-        />
+        <Portrait src={person.image} name={person.name} />
       </div>
 
       {/* Card Details Body */}

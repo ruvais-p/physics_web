@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import {
   DEFAULT_PROGRAMME_ITEMS,
   formatCourseToNavItem,

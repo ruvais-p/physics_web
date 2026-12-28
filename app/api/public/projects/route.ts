@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
 
 // GET /api/public/projects - Fetch all faculty research projects with lead faculty details

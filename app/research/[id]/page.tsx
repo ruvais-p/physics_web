@@ -11,7 +11,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import type { FacultyMember, Scholar } from '@/lib/data';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { renderMarkdownText } from '@/lib/markdown';
 
 export const revalidate = 300;

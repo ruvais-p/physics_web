@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 
 export interface PageHeroConfig {
   pageKey: string;
@@ -12,9 +12,9 @@ export const DEFAULT_PAGE_HEROES: Record<string, PageHeroConfig> = {
   about: {
     pageKey: 'about',
     pageName: 'About Department',
-    title: 'ABOUT DEPARTMENT',
+    title: 'ABOUT THE DEPARTMENT',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/building-black-and-white.webp',
   },
   people: {
     pageKey: 'people',
@@ -35,42 +35,42 @@ export const DEFAULT_PAGE_HEROES: Record<string, PageHeroConfig> = {
     pageName: 'Research & Labs',
     title: 'RESEARCH & INNOVATION',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/innovation-microscope.png',
   },
   facilities: {
     pageKey: 'facilities',
     pageName: 'Facilities',
     title: 'CENTRAL INSTRUMENTATION FACILITIES',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/innovation-pipette.png',
   },
   journals: {
     pageKey: 'journals',
     pageName: 'Journals & Publications',
     title: 'PUBLICATIONS & JOURNALS',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/prism.png',
   },
   projects: {
     pageKey: 'projects',
     pageName: 'Projects & Grants',
     title: 'SPONSORED RESEARCH PROJECTS',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/innovation-pipette.png',
   },
   events: {
     pageKey: 'events',
     pageName: 'Events & Workshops',
     title: 'DEPARTMENT EVENTS',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/eventssss.jpg',
   },
   news: {
     pageKey: 'news',
     pageName: 'News & Awards',
     title: 'DEPARTMENT NEWS & AWARDS',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/physics.png',
   },
   announcements: {
     pageKey: 'announcements',
@@ -82,30 +82,30 @@ export const DEFAULT_PAGE_HEROES: Record<string, PageHeroConfig> = {
   contact: {
     pageKey: 'contact',
     pageName: 'Contact & Admissions',
-    title: 'CONTACT DEPARTMENT',
+    title: 'CONTACT US',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/cusat-building.png',
   },
   alumni: {
     pageKey: 'alumni',
     pageName: 'Global Alumni',
     title: 'GLOBAL ALUMNI NETWORK',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/faculty.png',
   },
   library: {
     pageKey: 'library',
     pageName: 'Department Library',
     title: 'DEPARTMENT LIBRARY',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/eventssss.jpg',
   },
   centres: {
     pageKey: 'centres',
     pageName: 'Associated Centres',
     title: 'ASSOCIATED RESEARCH CENTRES',
     subtitle: '',
-    image: '/campus.jpg',
+    image: '/cusat-building.png',
   },
 };
 

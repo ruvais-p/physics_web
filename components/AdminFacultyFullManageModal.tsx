@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import Image from 'next/image';
+
+import { useCallback, useState, useEffect } from 'react';
 import {
   X,
   User,
@@ -324,9 +326,8 @@ export default function AdminFacultyFullManageModal({
   };
 
   // Load Faculty Record
-  const fetchFacultyFullData = async () => {
+  const fetchFacultyFullData = useCallback(async () => {
     if (!facultyId) return;
-    setLoading(true);
     try {
       const res = await fetch(`/api/admin/faculty/${facultyId}`);
       if (!res.ok) throw new Error('Failed to load faculty record.');
@@ -360,7 +361,7 @@ export default function AdminFacultyFullManageModal({
 
       if (Array.isArray(profs.other)) {
         setOtherProfiles(
-          profs.other.map((item: any, idx: number) => ({
+          profs.other.map((item: Pick<CustomProfileEntry, 'name' | 'url'>, idx: number) => ({
             id: `custom_${idx}_${Date.now()}`,
             name: item.name || '',
             url: item.url || '',
@@ -385,18 +386,18 @@ export default function AdminFacultyFullManageModal({
 
       // Publications
       setPublicationsList(data.publications || []);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching faculty details:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [facultyId]);
 
   useEffect(() => {
     if (isOpen && facultyId) {
       fetchFacultyFullData();
     }
-  }, [isOpen, facultyId]);
+  }, [isOpen, facultyId, fetchFacultyFullData]);
 
   useEffect(() => {
     const fetchAllFaculty = async () => {
@@ -404,7 +405,7 @@ export default function AdminFacultyFullManageModal({
         const res = await fetch('/api/public/faculty');
         if (res.ok) {
           const data = await res.json();
-          setAllFacultyList(data.map((f: any) => ({ id: f.id, name: f.name })));
+          setAllFacultyList(data.map((f: { id: string; name: string; designation?: string }) => ({ id: f.id, name: f.name })));
         }
       } catch (err) {
         console.error('Failed to fetch faculty list:', err);
@@ -446,8 +447,8 @@ export default function AdminFacultyFullManageModal({
       setAccountSuccess('Account information updated successfully!');
       onFacultyUpdated();
       setTimeout(() => setAccountSuccess(null), 2500);
-    } catch (err: any) {
-      setAccountError(err.message || 'An error occurred.');
+    } catch (err) {
+      setAccountError(err instanceof Error && err.message ? err.message : 'An error occurred.');
     } finally {
       setSavingAccount(false);
     }
@@ -468,7 +469,7 @@ export default function AdminFacultyFullManageModal({
     setSavingProfiles(true);
 
     try {
-      const profilesPayload: Record<string, any> = {};
+      const profilesPayload: Record<string, string | { name: string; url: string }[]> = {};
       selectedPlatforms.forEach((key) => {
         const urlVal = (platformUrls[key] || '').trim();
         if (urlVal) profilesPayload[key] = urlVal;
@@ -495,8 +496,8 @@ export default function AdminFacultyFullManageModal({
       setProfilesSuccess('Academic and public profile links saved successfully!');
       onFacultyUpdated();
       setTimeout(() => setProfilesSuccess(null), 2500);
-    } catch (err: any) {
-      setProfilesError(err.message || 'An error occurred.');
+    } catch (err) {
+      setProfilesError(err instanceof Error && err.message ? err.message : 'An error occurred.');
     } finally {
       setSavingProfiles(false);
     }
@@ -537,8 +538,8 @@ export default function AdminFacultyFullManageModal({
       setDocSuccess('Faculty documents uploaded successfully!');
       onFacultyUpdated();
       setTimeout(() => setDocSuccess(null), 2500);
-    } catch (err: any) {
-      setDocError(err.message || 'Upload failed.');
+    } catch (err) {
+      setDocError(err instanceof Error && err.message ? err.message : 'Upload failed.');
     } finally {
       setUploadingDocs(false);
     }
@@ -584,8 +585,8 @@ export default function AdminFacultyFullManageModal({
       setDescSuccess('Professional description updated successfully!');
       onFacultyUpdated();
       setTimeout(() => setDescSuccess(null), 2500);
-    } catch (err: any) {
-      setDescError(err.message || 'An error occurred.');
+    } catch (err) {
+      setDescError(err instanceof Error && err.message ? err.message : 'An error occurred.');
     } finally {
       setSavingDesc(false);
     }
@@ -645,8 +646,8 @@ export default function AdminFacultyFullManageModal({
       await fetchFacultyFullData();
       setIsStudentModalOpen(false);
       onFacultyUpdated();
-    } catch (err: any) {
-      setStudentError(err.message || 'Failed to save student.');
+    } catch (err) {
+      setStudentError(err instanceof Error && err.message ? err.message : 'Failed to save student.');
     } finally {
       setSavingStudent(false);
     }
@@ -740,8 +741,8 @@ export default function AdminFacultyFullManageModal({
       await fetchFacultyFullData();
       setIsProjectModalOpen(false);
       onFacultyUpdated();
-    } catch (err: any) {
-      setProjectError(err.message || 'Failed to save research project.');
+    } catch (err) {
+      setProjectError(err instanceof Error && err.message ? err.message : 'Failed to save research project.');
     } finally {
       setSavingProject(false);
     }
@@ -818,8 +819,8 @@ export default function AdminFacultyFullManageModal({
       setPublicationSuccess(editingPublication ? 'Publication updated!' : 'Publication added!');
       onFacultyUpdated();
       setTimeout(() => setPublicationSuccess(null), 2500);
-    } catch (err: any) {
-      setPublicationError(err.message || 'Failed to save publication.');
+    } catch (err) {
+      setPublicationError(err instanceof Error && err.message ? err.message : 'Failed to save publication.');
     } finally {
       setSavingPublication(false);
     }
@@ -827,7 +828,7 @@ export default function AdminFacultyFullManageModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn overflow-y-auto">
-      <div className="bg-[#faf7f2] border border-[#e8e2d5] rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900">
+      <div className="bg-surface-canvas border border-slate-200 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -1268,7 +1269,7 @@ export default function AdminFacultyFullManageModal({
 
                       {imagePreviewUrl || imagePath ? (
                         <div className="relative w-32 h-32 mx-auto rounded-2xl overflow-hidden border border-indigo-500/40 shadow-lg">
-                          <img
+                          <Image unoptimized width={800} height={500}
                             src={imagePreviewUrl || imagePath!}
                             alt="Faculty Profile"
                             className="w-full h-full object-cover"
@@ -1457,7 +1458,7 @@ export default function AdminFacultyFullManageModal({
                         >
                           <div className="flex items-center gap-3">
                             {st.image ? (
-                              <img src={st.image} alt={st.name} className="w-10 h-10 rounded-full object-cover border border-indigo-500/40" />
+                              <Image unoptimized width={40} height={40} src={st.image} alt={st.name} className="w-10 h-10 rounded-full object-cover border border-indigo-500/40" />
                             ) : (
                               <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
                                 <User className="w-5 h-5" />
@@ -1633,11 +1634,11 @@ export default function AdminFacultyFullManageModal({
 
                   {publicationsList.length === 0 ? (
                     <div className="p-8 text-center bg-white border border-slate-200 rounded-2xl text-slate-400 text-xs italic">
-                      No publications added yet for this faculty member. Click "Add Publication" to create one.
+                      No publications added yet for this faculty member. Click &quot;Add Publication&quot; to create one.
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {publicationsList.map((pub: any) => (
+                      {publicationsList.map((pub) => (
                         <div
                           key={pub.id}
                           className="p-4 bg-white border border-slate-200 rounded-2xl flex items-start justify-between gap-4 shadow-xs"
@@ -1705,7 +1706,7 @@ export default function AdminFacultyFullManageModal({
       {/* Nested Add/Edit Student Popup Modal */}
       {isStudentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-[#faf7f2] border border-[#e8e2d5] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+          <div className="bg-surface-canvas border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
                 {editingStudent ? 'Edit Student Record' : 'Add Guided Student'}
@@ -1774,7 +1775,7 @@ export default function AdminFacultyFullManageModal({
                 />
                 {studentImagePreviewUrl && (
                   <div className="mt-2 w-14 h-14 rounded-lg overflow-hidden border border-slate-200">
-                    <img src={studentImagePreviewUrl} alt="Preview" className="w-full h-full object-cover" />
+                    <Image unoptimized width={800} height={500} src={studentImagePreviewUrl} alt="Preview" className="w-full h-full object-cover" />
                   </div>
                 )}
               </div>
@@ -1802,7 +1803,7 @@ export default function AdminFacultyFullManageModal({
       {/* Nested Add/Edit Research Project Popup Modal */}
       {isProjectModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-[#faf7f2] border border-[#e8e2d5] rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-surface-canvas border border-slate-200 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
                 {editingProject ? 'Edit Research Project' : 'Add Research Project'}
@@ -2014,7 +2015,7 @@ export default function AdminFacultyFullManageModal({
       {/* Nested Add/Edit Publication Popup Modal */}
       {isPublicationModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-[#faf7f2] border border-[#e8e2d5] rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-surface-canvas border border-slate-200 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
                 {editingPublication ? 'Edit Publication' : 'Add Publication'}

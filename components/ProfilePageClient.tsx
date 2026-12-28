@@ -2,7 +2,7 @@
 
 import { useState, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Portrait from './Portrait';
 import FacultyCard from '@/components/FacultyCard';
 import { ExternalLink, Download, ChevronDown, ChevronUp } from 'lucide-react';
 import { sanitizeWebUrl } from '@/lib/url-security';
@@ -238,14 +238,7 @@ export default function ProfilePageClient({ person }: { person: ProfilePerson | 
           {/* Left Column: Photo (large, rectangular, sharp, no border) */}
           <div className="md:col-span-7 shrink-0 md:-ml-8">
             <div className="relative w-full aspect-[4/3] bg-slate-50 overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
-              <Image
-                src={person.image || '/faculty.png'}
-                alt={person.name}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 58vw"
-                className="w-full h-full object-cover"
-              />
+              <Portrait src={person.image} name={person.name} eager />
             </div>
           </div>
 

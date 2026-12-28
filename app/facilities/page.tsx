@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Wrench } from 'lucide-react';
 import Hero from '@/components/Hero';
 import FacilityCard, { type FacilityItem } from '@/components/FacilityCard';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { getPageHero } from '@/lib/page-hero';
 
 export const revalidate = 300;
@@ -40,7 +40,7 @@ export default async function FacilitiesPage() {
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center pt-2">
-        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-white/95 backdrop-blur-xl border border-cyan-accent/30 shadow-lg rounded-2xl sm:rounded-3xl">
+        <div className="section-tabs">
           <Link
             href="/research"
             className="px-5 sm:px-6 py-2.5 rounded-xl sm:rounded-2xl text-sm sm:text-base font-bold tracking-wide transition-all duration-300 text-oxford hover:text-cyan-accent hover:bg-slate-50 cursor-pointer"
