@@ -225,7 +225,7 @@ export default async function ResearchLabDetailPage({ params }: PageProps) {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-6 font-sans">
+                  <div className="people-grid">
                     {faculties.map((fac) => {
                       const person: FacultyMember = {
                         id: fac.id,
@@ -245,7 +245,7 @@ export default async function ResearchLabDetailPage({ params }: PageProps) {
 
                       return (
                         <Link key={fac.id} href={`/people/${fac.id}`} className="block h-full">
-                          <FacultyCard person={person} compact />
+                          <FacultyCard person={person} />
                         </Link>
                       );
                     })}
@@ -263,10 +263,10 @@ export default async function ResearchLabDetailPage({ params }: PageProps) {
                     </h3>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-6 font-sans">
+                  <div className="people-grid">
                     {scholars.map((sch) => (
                       <div key={sch.id} className="block h-full">
-                        <FacultyCard person={sch} compact />
+                        <FacultyCard person={sch} />
                       </div>
                     ))}
                   </div>

@@ -85,7 +85,7 @@ export function FacultyDirectorySections({
               Head of Department
             </h2>
           </div>
-          <div className="hod-row">
+          <div className="people-grid">
             {hodList.map((person) => (
               <Link key={person.id} href={`/people/${person.id}`} className="block">
                 <FacultyCard person={person} eager />
@@ -108,7 +108,7 @@ export function FacultyDirectorySections({
               Faculty Members
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
+          <div className="people-grid">
             {visibleFaculty.map((person) => (
               <Link key={person.id} href={`/people/${person.id}`} className="block h-full">
                 <FacultyCard person={person} />
@@ -131,7 +131,7 @@ export function FacultyDirectorySections({
               Retired Faculty
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
+          <div className="people-grid">
             {retiredFacultyList.map((person) => (
               <Link key={person.id} href={`/people/${person.id}`} className="block h-full">
                 <FacultyCard person={person} />
@@ -169,7 +169,7 @@ export function ScholarsDirectorySection({
           Research Scholars
         </h2>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
+      <div className="people-grid">
         {visibleScholars.map((person) => (
           <div key={person.id} className="h-full">
             <FacultyCard person={person} />
@@ -211,7 +211,7 @@ export function StaffDirectorySection({
           Administrative &amp; Office Staff
         </h2>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 font-sans">
+      <div className="people-grid">
         {visibleStaff.map((person) => (
           <div key={person.id} className="h-full">
             <StaffCard person={person} />

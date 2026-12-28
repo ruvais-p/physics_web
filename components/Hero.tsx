@@ -100,7 +100,7 @@ export default function Hero({ title, badge, subtitle, bgImage, slides, align }:
   const crumbs = badge?.split('>').map(t => t.trim()) || [];
   return (
     <section className="page-banner" data-align={align}>
-      <Image alt="" src={bgImage || '/prism.png'} fill sizes="75vw" loading="eager" />
+      <Image alt="" src={bgImage || '/prism.png'} fill sizes="100vw" loading="eager" />
       <div className="wrap">
         <nav aria-label="Breadcrumb">
           {crumbs.map((label, i) => (

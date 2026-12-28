@@ -94,7 +94,7 @@ export default function Navbar({ initialProgrammes }: { initialProgrammes?: Prog
       <a className="skip-link" href="#content">Skip to content</a>
       <div className="wrap masthead">
         <Link className="brand" href="/" onClick={e => handleInPageNav(e, '/', pathname, close)}>
-          <Image src="/CUSAT3.png" alt="" width={48} height={58} loading="eager" />
+          <PhysicsMark />
           <div><strong>CUSAT</strong><span>Department of Physics</span></div>
         </Link>
         <nav id="primary-nav" className={mobile ? 'main-nav expanded' : 'main-nav'} aria-label="Main navigation">
@@ -122,8 +122,8 @@ export default function Navbar({ initialProgrammes }: { initialProgrammes?: Prog
           <button className="icon-btn" aria-label="Search site" title="Search (Ctrl + K)" onClick={showSearch}><Search size={21} /></button>
           <button ref={menu} className="icon-btn menu-toggle" aria-expanded={mobile} aria-controls="primary-nav"
             aria-label="Toggle navigation" onClick={() => { setOpen(''); setMobile(!mobile); }}>{mobile ? <X /> : <Menu />}</button>
-          <Link className="header-mark" href="/" aria-label="Department of Physics home" onClick={e => handleInPageNav(e, '/', pathname, close)}>
-            <PhysicsMark />
+          <Link className="header-mark" href="/" onClick={e => handleInPageNav(e, '/', pathname, close)}>
+            <Image src="/CUSAT3.png" alt="CUSAT Department of Physics home" width={48} height={58} loading="eager" />
           </Link>
         </div>
       </div>

@@ -2,123 +2,39 @@
 
 import { useState } from 'react';
 import Portrait from './Portrait';
-import { FacultyMember, Scholar } from '@/lib/data';
+import type { FacultyMember, Scholar } from '@/lib/data';
 
 interface FacultyCardProps {
   person: FacultyMember | Scholar;
-  onClick?: () => void;
-  horizontal?: boolean;
-  compact?: boolean;
   eager?: boolean;
 }
 
-export default function FacultyCard({ person, onClick, horizontal, compact, eager }: FacultyCardProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+export default function FacultyCard({ person, eager }: FacultyCardProps) {
+  const [expanded, setExpanded] = useState(false);
   const isFaculty = person.type === 'faculty';
-  const isClickable = Boolean(onClick || isFaculty);
-
-  const fullText = isFaculty
-    ? `${(person as FacultyMember).designation} | ${(person as FacultyMember).qualification}${
-        (person as FacultyMember).room ? ` | Office Room: ${(person as FacultyMember).room}` : ''
-      }`
-    : `Ph.D. Research Scholar | Supervisor: ${(person as Scholar).supervisor}${
-        (person as Scholar).topic ? ` | Topic: ${(person as Scholar).topic}` : ''
-      }`;
-
-  const isLongText = fullText.length > 110;
-
-  if (horizontal) {
-    return (
-      <div 
-        onClick={onClick}
-        className={`render-lazy group faculty-member-card transition-all duration-300 grid grid-cols-1 md:grid-cols-3 gap-10 sm:gap-12 lg:gap-14 items-start ${
-          isClickable ? 'cursor-pointer' : 'cursor-default'
-        }`}
-      >
-        {/* Left Image: Occupies 1 column, perfectly aligning with grid below */}
-        <div className="relative w-full aspect-square overflow-hidden rounded-3xl bg-slate-50 border border-slate-100/80 shadow-sm">
-          <Portrait src={person.image} name={person.name} eager={eager} />
-        </div>
-
-        {/* Right Details Body: Occupies remaining 2 columns */}
-        <div className="md:col-span-2 flex flex-col items-start text-left font-sans pt-1">
-          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-oxford tracking-tight mb-3">
-            Head of Department
-          </h2>
-
-          <h3 className={`text-xl sm:text-2xl font-bold text-oxford transition-colors leading-snug ${
-            isClickable ? 'group-hover:text-cyan-dark' : ''
-          }`}>
-            {person.name}
-          </h3>
-
-          <p className="text-base sm:text-lg text-slate-600 mt-2 leading-relaxed">
-            {fullText}
-          </p>
-
-          {isFaculty && (person as FacultyMember).email && (
-            <p className="text-sm sm:text-base text-slate-500 mt-2">
-              Email: <span className="text-cyan-dark">{(person as FacultyMember).email}</span>
-            </p>
-          )}
-
-          {isFaculty && (
-            <span className="mt-4 inline-flex items-center text-sm font-semibold text-cyan-dark group-hover:text-cyan-accent transition-colors">
-              View Profile &rarr;
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  }
+  const details = isFaculty
+    ? [person.designation, person.qualification, person.room && `Office Room: ${person.room}`]
+    : ['Ph.D. Research Scholar', `Supervisor: ${person.supervisor}`, person.topic && `Topic: ${person.topic}`];
 
   return (
-    <div 
-      onClick={onClick}
-      className={`render-lazy group faculty-member-card block transition-all duration-300 flex flex-col h-full ${
-        compact ? 'space-y-2' : 'space-y-3'
-      } ${
-        isClickable ? 'cursor-pointer' : 'cursor-default'
-      }`}
-    >
-      
-      {/* Top Image: Rectangular/Square aspect-ratio, rounded corners */}
-      <div className={`relative w-full aspect-square overflow-hidden bg-slate-50 border border-slate-100/80 shadow-sm ${
-        compact ? 'rounded-2xl' : 'rounded-3xl'
-      }`}>
+    <div className="render-lazy group person-card faculty-member-card">
+      <div className="member-image">
         <Portrait src={person.image} name={person.name} eager={eager} />
       </div>
-
-      {/* Card Details Body - Left-aligned text below the image */}
-      <div className="flex-1 flex flex-col items-start text-left font-sans pt-0.5">
-        {/* Name in Oxford Blue */}
-        <h3 className={`${compact ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'} font-bold text-oxford transition-colors leading-snug ${
-          isClickable ? 'group-hover:text-cyan-dark' : ''
-        }`}>
-          {person.name}
-        </h3>
-
-        {isFaculty && <span className="profile-link">View profile &rarr;</span>}
-        <p className={`${compact ? 'text-xs sm:text-sm mt-1' : 'text-sm sm:text-base mt-2'} text-slate-600 leading-relaxed ${
-          !isFaculty && isLongText && !isExpanded ? 'line-clamp-3' : ''
-        }`}>
-          {fullText}
+      <div className="member-info">
+        <h3 className="text-oxford transition-colors group-hover:text-cyan-dark">{person.name}</h3>
+        <p className={`mt-1 text-slate-600 ${expanded ? '' : 'line-clamp-4'}`}>
+          {details.filter(Boolean).join(' | ')}
         </p>
-
-        {!isFaculty && isLongText && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsExpanded(!isExpanded);
-            }}
-            className="mt-1 text-xs text-cyan-dark hover:text-cyan-accent underline font-semibold cursor-pointer transition-colors"
-          >
-            {isExpanded ? 'Read Less' : 'Read More'}
+        {isFaculty ? (
+          <span className="profile-link">View profile &rarr;</span>
+        ) : (
+          <button type="button" className="profile-link hover:underline"
+            aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Read Less' : 'Read More'}
           </button>
         )}
       </div>
-
     </div>
   );
 }

@@ -172,7 +172,7 @@ export default async function CentreDetailPage({ params }: PageProps) {
                 </h2>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 sm:gap-6 font-sans">
+              <div className="people-grid">
                 {faculties.map((fac) => {
                   const person: FacultyMember = {
                     id: fac.id,
@@ -192,7 +192,7 @@ export default async function CentreDetailPage({ params }: PageProps) {
 
                   return (
                     <Link key={fac.id} href={`/people/${fac.id}`} className="block h-full">
-                      <FacultyCard person={person} compact />
+                      <FacultyCard person={person} />
                     </Link>
                   );
                 })}
