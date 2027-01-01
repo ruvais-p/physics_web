@@ -41,7 +41,7 @@ export function useProgrammes(initial?: ProgrammeNavItem[]): ProgrammeNavItem[] 
       } catch {}
     };
 
-    fetchProgrammes();
+    if (!initial?.length) void fetchProgrammes();
     const handleUpdate = () => fetchProgrammes();
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'physics_courses_updated') fetchProgrammes();
@@ -57,7 +57,7 @@ export function useProgrammes(initial?: ProgrammeNavItem[]): ProgrammeNavItem[] 
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener('focus', handleUpdate);
     };
-  }, []);
+  }, [initial]);
 
   return programmes;
 }

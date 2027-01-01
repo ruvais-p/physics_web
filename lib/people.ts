@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import type { FacultyMember, Scholar, StaffMember } from '@/lib/data';
 
 /** Returns true when a research scholar has no expiryDate or it has not passed today's end-of-day. */
@@ -147,20 +147,4 @@ export async function getOfficeStaff(): Promise<StaffMember[]> {
     console.error('Failed to fetch office staff from the database:', error);
     return [];
   }
-}
-
-/**
- * Groups faculty members into Head of Department, active Faculty Members, and Retired Faculty.
- */
-export function groupFacultyMembers(faculty: FacultyMember[]) {
-  const isHod = (member: FacultyMember) => {
-    const des = (member.designation || '').toLowerCase();
-    return des.includes('head') || des.includes('hod');
-  };
-
-  return {
-    hodList: faculty.filter((f) => !f.isRetired && isHod(f)),
-    otherFacultyList: faculty.filter((f) => !f.isRetired && !isHod(f)),
-    retiredFacultyList: faculty.filter((f) => Boolean(f.isRetired)),
-  };
 }

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/prisma';
@@ -93,7 +94,7 @@ export async function PUT(request: Request) {
     }
 
     // Validate Predefined Platform URLs
-    const sanitizedProfiles: Record<string, any> = {};
+    const sanitizedProfiles: Record<string, Prisma.InputJsonValue> = {};
 
     for (const key of PREDEFINED_KEYS) {
       if (profiles[key]) {
@@ -164,7 +165,7 @@ export async function PUT(request: Request) {
     });
 
     // Also sync phone, qualification, and room back to main Faculty table
-    const facultyUpdateData: any = {};
+    const facultyUpdateData: Prisma.FacultyUpdateInput = {};
     if (cleanPhone !== null) {
       facultyUpdateData.phone = cleanPhone;
     }

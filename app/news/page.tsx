@@ -1,5 +1,5 @@
 import { getPageHero } from '@/lib/page-hero';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import NewsPageClient, { type NewsItem, type AwardItem } from '@/components/NewsPageClient';
 

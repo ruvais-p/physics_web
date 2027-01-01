@@ -2,35 +2,35 @@
 
 @layer base {
   :root {
-    --oxford-blue: #002147;
+    --oxford-blue: #09244b;
     --oxford-blue-dark: #000a1e;
-    --science-cyan: #0284C7;
-    --science-cyan-dark: #0369a1;
+    --science-cyan: #0959e5;
+    --science-cyan-dark: #0745b5;
     --heritage-red: #AB0613;
-    --bg-canvas: #faf7f2;
+    --bg-canvas: #f6f9fe;
     --surface-lowest: #ffffff;
-    --surface-low: #f7f4ef;
-    --surface-container: #f0ebe1;
-    --surface-high: #e8e2d5;
-    --surface-gray: #f4f0e6;
-    --on-surface: #1c1917;
-    --on-surface-variant: #44403c;
-    --outline: #78716c;
-    --outline-variant: #d6d3d1;
+    --surface-low: #f2f7fd;
+    --surface-container: #e6eef9;
+    --surface-high: #d8e3f3;
+    --surface-gray: #f4f7fc;
+    --on-surface: #0c203e;
+    --on-surface-variant: #435774;
+    --outline: #697d99;
+    --outline-variant: #d6e1f1;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--on-surface);
-    font-family: var(--font-poppins), 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     font-size: 1rem;
     line-height: 1.625;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6, .font-serif-heading, .font-serif, .font-sans {
-    font-family: var(--font-poppins), 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  h1, h2, h3, h4, h5, h6, .font-serif-heading {
+    font-family: 'Manrope Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   h1 {
@@ -57,36 +57,33 @@
     line-height: 1.35;
   }
 
-  p, span, a, button, input, textarea, select {
-    font-family: var(--font-poppins), 'Poppins', system-ui, -apple-system, sans-serif;
-    line-height: 1.625;
-  }
+
 }
 
 @theme {
-  --color-oxford: #002147;
+  --color-oxford: #09244b;
   --color-oxford-dark: #000a1e;
-  --color-cyan-accent: #0284C7;
-  --color-cyan-dark: #0369a1;
+  --color-cyan-accent: #0959e5;
+  --color-cyan-dark: #0745b5;
   --color-heritage-red: #AB0613;
-  --color-surface-canvas: #faf7f2;
+  --color-surface-canvas: #f6f9fe;
   --color-surface-lowest: #ffffff;
-  --color-surface-low: #f7f4ef;
-  --color-surface-mid: #f0ebe1;
-  --color-surface-high: #e8e2d5;
-  --color-surface-gray: #f4f0e6;
-  --color-on-surface: #1c1917;
-  --color-on-surface-muted: #44403c;
-  --color-outline-subtle: #d6d3d1;
+  --color-surface-low: #f2f7fd;
+  --color-surface-mid: #e6eef9;
+  --color-surface-high: #d8e3f3;
+  --color-surface-gray: #f4f7fc;
+  --color-on-surface: #0c203e;
+  --color-on-surface-muted: #435774;
+  --color-outline-subtle: #d6e1f1;
 
-  --font-serif: var(--font-poppins), 'Poppins', system-ui, -apple-system, sans-serif;
-  --font-sans: var(--font-poppins), 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Manrope Variable', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* Custom Utilities for Design System */
 .bg-oxford {
-  background-color: #002147;
+  background-color: #09244b;
 }
 
 .bg-oxford-dark {
@@ -94,19 +91,19 @@
 }
 
 .text-oxford {
-  color: #002147;
+  color: #09244b;
 }
 
 .bg-cyan-accent {
-  background-color: #0284C7;
+  background-color: #0959e5;
 }
 
 .text-cyan-accent {
-  color: #0284C7;
+  color: #0959e5;
 }
 
 .border-cyan-accent {
-  border-color: #0284C7;
+  border-color: #0959e5;
 }
 
 .bg-heritage-red {
@@ -154,26 +151,6 @@
   animation-play-state: paused;
 }
 
-
-/* Continuous Horizontal Auto-Scrolling Executive Marquee */
-@keyframes horizontal-marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-horizontal-marquee {
-  display: flex;
-  width: max-content;
-  animation: horizontal-marquee 32s linear infinite;
-}
-
-.animate-horizontal-marquee:hover {
-  animation-play-state: paused;
-}
 
 @keyframes text-reveal-up {
   from {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import Portrait from './Portrait';
 import { FacultyMember, Scholar } from '@/lib/data';
 
 interface FacultyCardProps {
@@ -9,9 +9,10 @@ interface FacultyCardProps {
   onClick?: () => void;
   horizontal?: boolean;
   compact?: boolean;
+  eager?: boolean;
 }
 
-export default function FacultyCard({ person, onClick, horizontal, compact }: FacultyCardProps) {
+export default function FacultyCard({ person, onClick, horizontal, compact, eager }: FacultyCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const isFaculty = person.type === 'faculty';
   const isClickable = Boolean(onClick || isFaculty);
@@ -36,13 +37,7 @@ export default function FacultyCard({ person, onClick, horizontal, compact }: Fa
       >
         {/* Left Image: Occupies 1 column, perfectly aligning with grid below */}
         <div className="relative w-full aspect-square overflow-hidden rounded-3xl bg-slate-50 border border-slate-100/80 shadow-sm">
-          <Image
-            src={person.image}
-            alt={person.name}
-            fill
-            className="object-cover faculty-card-image"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          />
+          <Portrait src={person.image} name={person.name} eager={eager} />
         </div>
 
         {/* Right Details Body: Occupies remaining 2 columns */}
@@ -91,13 +86,7 @@ export default function FacultyCard({ person, onClick, horizontal, compact }: Fa
       <div className={`relative w-full aspect-square overflow-hidden bg-slate-50 border border-slate-100/80 shadow-sm ${
         compact ? 'rounded-2xl' : 'rounded-3xl'
       }`}>
-        <Image
-          src={person.image}
-          alt={person.name}
-          fill
-          className="object-cover faculty-card-image"
-          sizes={compact ? '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px' : '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'}
-        />
+        <Portrait src={person.image} name={person.name} eager={eager} />
       </div>
 
       {/* Card Details Body - Left-aligned text below the image */}
@@ -109,14 +98,14 @@ export default function FacultyCard({ person, onClick, horizontal, compact }: Fa
           {person.name}
         </h3>
 
-        {/* Designation / Qualifications or Scholar Info */}
+        {isFaculty && <span className="profile-link">View profile &rarr;</span>}
         <p className={`${compact ? 'text-xs sm:text-sm mt-1' : 'text-sm sm:text-base mt-2'} text-slate-600 leading-relaxed ${
-          isLongText && !isExpanded ? 'line-clamp-3' : ''
+          !isFaculty && isLongText && !isExpanded ? 'line-clamp-3' : ''
         }`}>
           {fullText}
         </p>
 
-        {isLongText && (
+        {!isFaculty && isLongText && (
           <button
             type="button"
             onClick={(e) => {

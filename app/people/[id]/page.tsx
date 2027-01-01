@@ -1,6 +1,7 @@
+import { getProfileLinks } from '@/lib/profile-links';
 import { notFound } from 'next/navigation';
 import ProfilePageClient, { type ProfilePerson } from '@/components/ProfilePageClient';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { sanitizeWebUrl } from '@/lib/url-security';
 
 export const revalidate = 300;
@@ -61,24 +62,7 @@ export default async function ProfilePage({ params }: PageProps) {
     });
 
     if (faculty) {
-      const profileJson = (faculty.profile?.profiles || {}) as Record<string, unknown>;
-      const socialLinks: Record<string, string> = {};
-      const profileKeys: Record<string, string> = {
-        google_scholar: 'scholar',
-        scopus: 'scopus',
-        orcid: 'orcid',
-        linkedin: 'linkedin',
-        moodle: 'moodle',
-        iqac_profile: 'iqac',
-        iris: 'iris',
-        youtube: 'youtube',
-        personal_website: 'website',
-      };
-
-      for (const [source, target] of Object.entries(profileKeys)) {
-        const value = profileJson[source];
-        if (typeof value === 'string') socialLinks[target] = value;
-      }
+      const { socialLinks, customProfiles } = getProfileLinks(faculty.profile?.profiles);
 
       const collaboratedProjects = await prisma.facultyProject.findMany({
         where: {
@@ -135,7 +119,7 @@ export default async function ProfilePage({ params }: PageProps) {
         isRetired: faculty.isRetired,
         cvUrl: sanitizeWebUrl(faculty.documents?.cv) || null,
         socialLinks,
-        customProfiles: Array.isArray(profileJson.other) ? profileJson.other : [],
+        customProfiles,
         type: 'faculty',
         students: faculty.students.map((student) => ({
           id: student.uid,

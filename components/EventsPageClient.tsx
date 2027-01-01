@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import Hero from '@/components/Hero';
@@ -59,7 +61,7 @@ function EventGridCard({ item }: { item: EventItem }) {
     <article className="render-lazy space-y-3 group">
       <Link href={`/events/${item.id}`} className="block">
         <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-900 shadow-sm border border-slate-100">
-          <img
+          <Image unoptimized width={800} height={500}
             src={item.image}
             alt={item.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -183,9 +185,10 @@ export default function EventsPageClient({
         {activeCurrentEvent && (
           <div className="space-y-6">
             {/* Current Events Hero Showcase Container */}
-            <div className="relative w-full aspect-[21/9] min-h-[380px] sm:min-h-[460px] overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-900 group shadow-2xl">
+            <div className="event-feature relative w-full aspect-[21/9] min-h-[380px] sm:min-h-[460px] overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-900 group shadow-2xl">
               {/* Main Featured Hero Image */}
-              <img
+              <Image fill sizes="92vw" unoptimized={activeCurrentEvent.image.startsWith('http')}
+                loading="eager"
                 src={activeCurrentEvent.image}
                 alt={activeCurrentEvent.title}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -198,7 +201,7 @@ export default function EventsPageClient({
               <button
                 type="button"
                 onClick={() => setActiveTab((prev) => (prev > 0 ? prev - 1 : displayCurrentEvents.length - 1))}
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-cyan-accent hover:text-oxford text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-all z-20"
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-cyan-accent hover:text-white text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-all z-20"
                 aria-label="Previous Event"
               >
                 <ChevronLeft className="w-6 h-6" />
@@ -207,22 +210,22 @@ export default function EventsPageClient({
               <button
                 type="button"
                 onClick={() => setActiveTab((prev) => (prev < displayCurrentEvents.length - 1 ? prev + 1 : 0))}
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-cyan-accent hover:text-oxford text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-all z-20"
+                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-cyan-accent hover:text-white text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-all z-20"
                 aria-label="Next Event"
               >
                 <ChevronRight className="w-6 h-6" />
               </button>
 
               {/* Bottom-Left Overlay Text & Button */}
-              <div className="absolute bottom-6 sm:bottom-10 left-6 sm:left-12 right-12 sm:right-28 text-white space-y-3 z-10">
+              <div className="absolute bottom-12 sm:bottom-10 left-6 sm:left-12 right-12 sm:right-28 text-white space-y-3 z-10">
                 {/* Event Title with LaTeX Serif Typography */}
-                <h3 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight text-white drop-shadow-md leading-tight max-w-4xl">
+                <h3 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white drop-shadow-md leading-tight max-w-4xl">
                   {activeCurrentEvent.title}
                 </h3>
 
                 {/* Event Meta Line */}
                 <p className="text-slate-200 text-xs sm:text-sm font-sans font-medium drop-shadow flex flex-wrap items-center gap-2">
-                  <span className="text-cyan-accent font-bold uppercase tracking-wider">{activeCurrentEvent.category}</span>
+                  <span className="text-sky-200 font-bold uppercase tracking-wider">{activeCurrentEvent.category}</span>
                   <span>•</span>
                   <span>{activeCurrentEvent.date}, {activeCurrentEvent.time}</span>
                   <span>•</span>
@@ -233,7 +236,7 @@ export default function EventsPageClient({
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <Link
                     href={`/events/${activeCurrentEvent.id}`}
-                    className="bg-cyan-accent hover:bg-white text-oxford font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl inline-flex items-center gap-2 transition-all shadow-xl uppercase tracking-wider"
+                    className="bg-cyan-accent hover:bg-white text-white hover:text-oxford font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl inline-flex items-center gap-2 transition-all shadow-xl uppercase tracking-wider"
                   >
                     <span>Know more</span>
                     <ArrowUpRight className="w-4 h-4 stroke-[3]" />
@@ -259,7 +262,7 @@ export default function EventsPageClient({
                     key={idx}
                     type="button"
                     onClick={() => setActiveTab(idx)}
-                    className={`h-2 transition-all ${
+                    className={`h-2 rounded-full transition-all ${
                       activeTab === idx ? 'w-8 bg-cyan-accent' : 'w-2 bg-white/50 hover:bg-white'
                     }`}
                     aria-label={`Slide ${idx + 1}`}
@@ -385,7 +388,7 @@ export default function EventsPageClient({
             {/* Modal Header with Event Image Banner */}
             <div className="space-y-3">
               <div className="relative aspect-[16/7] w-full rounded-2xl overflow-hidden bg-slate-900">
-                <img
+                <Image unoptimized width={800} height={500}
                   src={activeModalEvent.image} 
                   alt={activeModalEvent.title} 
                   className="w-full h-full object-cover"
@@ -446,7 +449,7 @@ export default function EventsPageClient({
             {/* Event Description */}
             <div className="space-y-2">
               <h4 className="text-xs font-bold text-oxford uppercase tracking-wider">About the Session</h4>
-              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed text-justify">
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed text-pretty">
                 {activeModalEvent.fullDetails || activeModalEvent.desc}
               </p>
             </div>
@@ -475,7 +478,7 @@ export default function EventsPageClient({
               <button
                 type="button"
                 onClick={() => setActiveModalEvent(null)}
-                className="bg-oxford text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-cyan-accent hover:text-oxford transition-all"
+                className="bg-oxford text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-cyan-accent hover:text-white transition-all"
               >
                 Close Window
               </button>

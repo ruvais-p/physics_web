@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
+
+import { useState, useCallback, useRef } from 'react';
+import { usePanelData } from '@/lib/use-panel-data';
 import {
   Newspaper,
   Award,
@@ -65,7 +68,6 @@ export default function NewsAwardsManagementSection() {
   const [activeSubTab, setActiveSubTab] = useState<'news' | 'awards'>('news');
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [awardsList, setAwardsList] = useState<AwardItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Modal State
@@ -91,12 +93,11 @@ export default function NewsAwardsManagementSection() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Fetch News & Awards
-  const fetchData = async () => {
-    setLoading(true);
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
       const [newsRes, awardsRes] = await Promise.all([
-        fetch('/api/cms/news', { cache: 'no-store' }),
-        fetch('/api/cms/awards', { cache: 'no-store' }),
+        fetch('/api/cms/news', { cache: 'no-store', signal }),
+        fetch('/api/cms/awards', { cache: 'no-store', signal }),
       ]);
 
       if (newsRes.ok) {
@@ -108,15 +109,12 @@ export default function NewsAwardsManagementSection() {
         setAwardsList(Array.isArray(awardsData) ? awardsData : []);
       }
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Failed to fetch news/awards:', err);
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchData();
   }, []);
+
+  const { loading, refresh: fetchData } = usePanelData(loadData);
 
   const openAddModal = (type: 'news' | 'awards') => {
     setModalType(type);
@@ -211,8 +209,8 @@ export default function NewsAwardsManagementSection() {
       setIsModalOpen(false);
       await fetchData();
       setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err: any) {
-      setFormError(err.message || 'An unexpected error occurred while saving.');
+    } catch (err) {
+      setFormError(err instanceof Error && err.message ? err.message : 'An unexpected error occurred while saving.');
     } finally {
       setSaving(false);
     }
@@ -407,7 +405,7 @@ export default function NewsAwardsManagementSection() {
                       <TableCell className="py-4">
                         <div className="w-16 h-11 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 relative shrink-0">
                           {item.image ? (
-                            <img
+                            <Image unoptimized width={800} height={500}
                               src={item.image}
                               alt={item.title}
                               className="w-full h-full object-cover"
@@ -517,7 +515,7 @@ export default function NewsAwardsManagementSection() {
                       <TableCell className="py-4">
                         <div className="w-16 h-11 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 relative shrink-0">
                           {item.image ? (
-                            <img
+                            <Image unoptimized width={800} height={500}
                               src={item.image}
                               alt={item.title}
                               className="w-full h-full object-cover"
@@ -683,7 +681,7 @@ export default function NewsAwardsManagementSection() {
               <div className="flex items-center gap-4">
                 <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                   {imagePreview ? (
-                    <img
+                    <Image unoptimized width={800} height={500}
                       src={imagePreview}
                       alt="Cover preview"
                       className="w-full h-full object-cover"

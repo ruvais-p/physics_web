@@ -1,16 +1,14 @@
+import { connection } from 'next/server';
+import { previewWithoutDatabase } from '@/lib/public-prisma';
 import type { Metadata, Viewport } from 'next';
-import { Poppins } from 'next/font/google';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/manrope/index.css';
 import '@/app/globals.css';
+import '@/app/site.css';
 import LayoutWrapper from '@/components/LayoutWrapper';
 import { getProgrammesNavItems } from '@/lib/nav-programmes-server';
 import { DEFAULT_PROGRAMME_ITEMS } from '@/lib/nav-programmes';
 
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-poppins',
-  display: 'swap',
-});
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -48,6 +46,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // A Docker build has no DB connection. Render on request instead of caching empty pages.
+  if (previewWithoutDatabase && process.env.NODE_ENV === 'production') await connection();
+
   let programmes = DEFAULT_PROGRAMME_ITEMS;
   try {
     programmes = await getProgrammesNavItems();
@@ -56,7 +57,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className={`${poppins.variable} font-sans`} suppressHydrationWarning>
+    <html lang="en" className="font-sans" suppressHydrationWarning>
       <body
         className="min-h-screen flex flex-col bg-surface-canvas text-on-surface font-sans antialiased"
         suppressHydrationWarning

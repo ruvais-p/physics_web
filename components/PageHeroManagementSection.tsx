@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, type ChangeEvent } from 'react';
+import { useState, useCallback, useRef, type ChangeEvent } from 'react';
+import { usePanelData } from '@/lib/use-panel-data';
 import Image from 'next/image';
 import { 
   Upload, 
@@ -47,7 +48,6 @@ const INITIAL_PAGE_HEROES: PageHeroItem[] = Object.values(DEFAULT_PAGE_HEROES).m
 
 export default function PageHeroManagementSection() {
   const [pageHeroes, setPageHeroes] = useState<PageHeroItem[]>(INITIAL_PAGE_HEROES);
-  const [loading, setLoading] = useState(true);
   const [editingHero, setEditingHero] = useState<PageHeroItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -63,9 +63,9 @@ export default function PageHeroManagementSection() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchPageHeroes = async () => {
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
-      const res = await fetch('/api/cms/page-heroes', { cache: 'no-store' });
+      const res = await fetch('/api/cms/page-heroes', { cache: 'no-store', signal });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -73,20 +73,12 @@ export default function PageHeroManagementSection() {
         }
       }
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Failed to fetch page heroes:', err);
-    } finally {
-      setLoading(false);
     }
-  };
-
-  const handleRefresh = async () => {
-    setLoading(true);
-    await fetchPageHeroes();
-  };
-
-  useEffect(() => {
-    fetchPageHeroes();
   }, []);
+
+  const { loading, refresh: handleRefresh } = usePanelData(loadData);
 
   const openEditModal = (hero: PageHeroItem) => {
     setEditingHero(hero);
@@ -148,7 +140,7 @@ export default function PageHeroManagementSection() {
       }
 
       setFormSuccess('Hero banner updated and published successfully!');
-      await fetchPageHeroes();
+      await handleRefresh();
       setTimeout(() => {
         setIsModalOpen(false);
       }, 1200);
@@ -280,7 +272,7 @@ export default function PageHeroManagementSection() {
               </label>
               <div className="relative aspect-[21/9] min-h-[160px] w-full rounded-2xl overflow-hidden bg-slate-900 shadow-md">
                 {imagePreview && (
-                  <img
+                  <Image unoptimized width={800} height={500}
                     src={imagePreview}
                     alt="Preview"
                     className="w-full h-full object-cover"

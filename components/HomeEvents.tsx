@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { Calendar, MapPin, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
@@ -28,9 +30,9 @@ export default function HomeEvents({ events }: { events: HomeEventItem[] }) {
 
         let formattedDate: string | null = null;
         if (startD && !isNaN(startD.getTime())) {
-          const startStr = startD.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+          const startStr = startD.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
           if (endD && !isNaN(endD.getTime())) {
-            const endStr = endD.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+            const endStr = endD.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
             formattedDate = startStr === endStr ? startStr : `${startStr} – ${endStr}`;
           } else {
             formattedDate = startStr;
@@ -41,7 +43,7 @@ export default function HomeEvents({ events }: { events: HomeEventItem[] }) {
         const isLongDesc = (ev.description?.trim().length ?? 0) > 100;
 
         return (
-          <div key={ev.id} className="space-y-4 group flex flex-col justify-between">
+          <div key={ev.id} className="event-tile space-y-4 group flex flex-col justify-between">
             {/* The Image Card */}
             <Link
               href={`/events/${ev.id}`}
@@ -49,7 +51,7 @@ export default function HomeEvents({ events }: { events: HomeEventItem[] }) {
             >
               {/* Full Background Image */}
               <div className="absolute inset-0 z-0 overflow-hidden">
-                <img
+                <Image unoptimized width={800} height={500}
                   src={ev.image || '/eventssss.jpg'}
                   alt={ev.title}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -61,7 +63,7 @@ export default function HomeEvents({ events }: { events: HomeEventItem[] }) {
 
               {/* Title on top of Image */}
               <div className="relative z-20">
-                <h3 className="text-lg sm:text-xl font-bold text-white leading-snug group-hover:text-cyan-accent transition-colors duration-200 line-clamp-2 drop-shadow-md">
+                <h3 className="text-lg sm:text-xl font-bold text-white leading-snug group-hover:text-sky-200 transition-colors duration-200 line-clamp-2 drop-shadow-md">
                   {ev.title}
                 </h3>
               </div>

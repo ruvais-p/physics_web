@@ -1,8 +1,9 @@
+import type { AlumniExecutive, AlumniAchievement, AlumniSponsoredProgram } from '@prisma/client';
 import Hero from '@/components/Hero';
 import AlumniExecutiveStream from '@/components/AlumniExecutiveStream';
 import AlumniShowcaseTabs from '@/components/AlumniShowcaseTabs';
 import { getPageHero } from '@/lib/page-hero';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 
 export const metadata = {
   title: 'Alumni Association | Department of Physics, CUSAT',
@@ -13,10 +14,10 @@ export const metadata = {
 export const revalidate = 60;
 
 export default async function AlumniPage() {
-  let executives: any[] = [];
-  let achievements: any[] = [];
-  let sponsoredPrograms: any[] = [];
-  let heroData: any = {};
+  let executives: AlumniExecutive[] = [];
+  let achievements: AlumniAchievement[] = [];
+  let sponsoredPrograms: AlumniSponsoredProgram[] = [];
+  let heroData: Partial<Awaited<ReturnType<typeof getPageHero>>> = {};
 
   try {
     const results = await Promise.all([

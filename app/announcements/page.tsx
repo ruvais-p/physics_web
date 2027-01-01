@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { getPageHero } from '@/lib/page-hero';
 import { sanitizeWebUrl } from '@/lib/url-security';
 import AnnouncementsPageClient, { AnnouncementItem } from '@/components/AnnouncementsPageClient';

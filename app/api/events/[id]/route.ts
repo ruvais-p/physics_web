@@ -1,3 +1,4 @@
+import type { Event, EventImage } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import path from 'path';
@@ -22,7 +23,7 @@ export async function GET(_request: Request, { params }: Params) {
       return NextResponse.json({ error: 'Invalid event ID' }, { status: 400 });
     }
 
-    const items = await prisma.$queryRaw<any[]>`
+    const items = await prisma.$queryRaw<Omit<Event, 'broadcastId'>[]>`
       SELECT id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv AS "broadcastToTv", tv_duration AS "tvDuration", created_at AS "createdAt", updated_at AS "updatedAt"
       FROM events
       WHERE id = ${eventId}
@@ -39,7 +40,7 @@ export async function GET(_request: Request, { params }: Params) {
       where: { eventId },
       orderBy: { sortOrder: 'asc' },
     }).catch(async () => {
-      return prisma.$queryRaw<any[]>`
+      return prisma.$queryRaw<EventImage[]>`
         SELECT id, event_id AS "eventId", image_path AS "imagePath", sort_order AS "sortOrder", caption, created_at AS "createdAt"
         FROM event_images
         WHERE event_id = ${eventId}
@@ -69,8 +70,8 @@ export async function PUT(request: Request, { params }: Params) {
       return NextResponse.json({ error: 'Invalid event ID' }, { status: 400 });
     }
 
-    const existingEvents = await prisma.$queryRaw<any[]>`
-      SELECT id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv, tv_duration
+    const existingEvents = await prisma.$queryRaw<Omit<Event, 'broadcastId' | 'createdAt' | 'updatedAt'>[]>`
+      SELECT id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv AS "broadcastToTv", tv_duration AS "tvDuration"
       FROM events
       WHERE id = ${eventId}
       LIMIT 1
@@ -91,8 +92,8 @@ export async function PUT(request: Request, { params }: Params) {
     let apply_link = existingEvent.apply_link;
     let brochurePath: string | null = existingEvent.brochure;
     let imagePath = existingEvent.image;
-    let broadcastToTv = existingEvent.broadcast_to_tv ?? false;
-    let tvDuration = existingEvent.tv_duration ?? 12;
+    let broadcastToTv = existingEvent.broadcastToTv ?? false;
+    let tvDuration = existingEvent.tvDuration ?? 12;
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
@@ -237,7 +238,7 @@ export async function PUT(request: Request, { params }: Params) {
       }
     }
 
-    const result = await prisma.$queryRaw<any[]>`
+    const result = await prisma.$queryRaw<Omit<Event, 'broadcastId'>[]>`
       UPDATE events
       SET
         title = ${title},
@@ -289,7 +290,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const body = await request.json();
     if (body.broadcastToTv !== undefined) {
       const broadcastToTv = Boolean(body.broadcastToTv);
-      const result = await prisma.$queryRaw<any[]>`
+      const result = await prisma.$queryRaw<Pick<Event, 'id' | 'title' | 'broadcastToTv'>[]>`
         UPDATE events
         SET broadcast_to_tv = ${broadcastToTv}, updated_at = NOW()
         WHERE id = ${eventId}
@@ -321,7 +322,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       return NextResponse.json({ error: 'Invalid event ID' }, { status: 400 });
     }
 
-    const existingEvents = await prisma.$queryRaw<any[]>`
+    const existingEvents = await prisma.$queryRaw<Pick<Event, 'id' | 'image' | 'brochure'>[]>`
       SELECT id, image, brochure FROM events WHERE id = ${eventId} LIMIT 1
     `;
     const eventToDelete = existingEvents[0] || null;

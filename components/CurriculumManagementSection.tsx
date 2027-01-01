@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { usePanelData } from '@/lib/use-panel-data';
 import {
   BookOpen,
   Plus,
@@ -64,7 +65,6 @@ interface CourseItem {
 
 export default function CurriculumManagementSection() {
   const [courses, setCourses] = useState<CourseItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedCourseId, setSelectedCourseId] = useState<string>('c1');
 
   // Course Modal state
@@ -112,28 +112,26 @@ export default function CurriculumManagementSection() {
   // Global success alert
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const fetchCoursesAndSchemes = async () => {
-    setLoading(true);
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
-      const res = await fetch('/api/courses');
+      const res = await fetch('/api/courses', { signal });
       if (res.ok) {
         const data = await res.json();
         const loadedCourses = data.courses || [];
         setCourses(loadedCourses);
-        if (loadedCourses.length > 0 && !loadedCourses.some((c: CourseItem) => c.id === selectedCourseId)) {
-          setSelectedCourseId(loadedCourses[0].id);
-        }
+        setSelectedCourseId((selected) =>
+          loadedCourses.some((course: CourseItem) => course.id === selected)
+            ? selected
+            : loadedCourses[0]?.id ?? ''
+        );
       }
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Failed to fetch courses and schemes:', err);
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchCoursesAndSchemes();
   }, []);
+
+  const { loading, refresh: fetchCoursesAndSchemes } = usePanelData(loadData);
 
   const currentCourse = courses.find((c) => c.id === selectedCourseId) || courses[0];
 
@@ -309,9 +307,9 @@ export default function CurriculumManagementSection() {
       }
       await fetchCoursesAndSchemes();
       setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error reordering courses:', err);
-      alert(err.message || 'Failed to save programme sequence.');
+      alert(err instanceof Error && err.message ? err.message : 'Failed to save programme sequence.');
     } finally {
       setSavingReorder(false);
     }
@@ -591,7 +589,7 @@ export default function CurriculumManagementSection() {
               Course Description &amp; Overview
             </h3>
             <p className="text-slate-700 text-sm sm:text-base leading-relaxed bg-slate-50/70 p-4 rounded-xl border border-slate-100">
-              {currentCourse.description || 'No description provided yet. Click "Edit Course Details" to add a comprehensive overview.'}
+              {currentCourse.description || 'No description provided yet. Click &quot;Edit Course Details&quot; to add a comprehensive overview.'}
             </p>
           </div>
 
@@ -646,7 +644,7 @@ export default function CurriculumManagementSection() {
               <FileText className="w-10 h-10 mx-auto text-slate-400" />
               <p className="text-sm font-semibold text-slate-800">No Curriculum Schemes added yet</p>
               <p className="text-xs text-slate-500">
-                Click "Add Scheme / Syllabus PDF" to attach regulation schemes or syllabus documents.
+                Click &quot;Add Scheme / Syllabus PDF&quot; to attach regulation schemes or syllabus documents.
               </p>
               <Button
                 onClick={openAddSchemeModal}

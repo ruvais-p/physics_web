@@ -1,7 +1,7 @@
 import Hero from '@/components/Hero';
 import ResearchContent from '@/components/ResearchContent';
 import type { ResearchPageData } from '@/components/ResearchContent';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { getPageHero } from '@/lib/page-hero';
 
 export const revalidate = 300;

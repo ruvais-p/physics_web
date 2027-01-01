@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { prisma as publicPrisma } from '@/lib/public-prisma';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/api-auth';
 import { revalidatePublicPages } from '@/lib/public-cache';
@@ -13,7 +14,7 @@ export const revalidate = 0;
 // GET /api/courses - List all courses with curriculum schemes
 export async function GET() {
   try {
-    const courses = await prisma.course.findMany({
+    const courses = await publicPrisma.course.findMany({
       include: {
         schemes: {
           orderBy: { sortOrder: 'asc' },

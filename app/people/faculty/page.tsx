@@ -1,5 +1,5 @@
 import Hero from '@/components/Hero';
-import { FacultyDirectorySections } from '@/components/PeopleDirectorySections';
+import PeopleDirectory from '@/components/PeopleDirectory';
 import { getPageHero } from '@/lib/page-hero';
 import { getPeople } from '@/lib/people';
 
@@ -20,9 +20,7 @@ export default async function FacultyMembersPage() {
         bgImage={heroData.image}
       />
 
-      <div className="space-y-20 pt-10">
-        <FacultyDirectorySections faculty={faculty} showEmptyState />
-      </div>
+      <PeopleDirectory faculty={faculty} section="faculty" />
     </div>
   );
 }

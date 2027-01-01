@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import { previewWithoutDatabase } from '@/lib/public-prisma';
 import { prisma } from '@/lib/prisma';
 
 export interface DisplayEvent {
@@ -39,9 +40,7 @@ const globalForTvEmitter = globalThis as unknown as {
 export const tvEmitter = globalForTvEmitter.tvEmitter ?? new EventEmitter();
 tvEmitter.setMaxListeners(100);
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForTvEmitter.tvEmitter = tvEmitter;
-}
+globalForTvEmitter.tvEmitter = tvEmitter;
 
 /**
  * Triggers an immediate SSE broadcast to all connected TV screens.
@@ -58,7 +57,12 @@ export function notifyTvDisplay() {
  * Fetches the active events and notices formatted for the TV display.
  */
 export async function getTvDisplayData(): Promise<TvDisplayPayload> {
-  // 1. Fetch all events explicitly flagged for TV display
+  if (previewWithoutDatabase) {
+    return { success: true, timestamp: new Date().toISOString(), isUsingFallback: true, events: [], notices: [] };
+  }
+
+  // Timestamp at the start so an older, slow poll cannot overwrite a live update.
+  const timestamp = new Date().toISOString();
   const tvEvents = await prisma.$queryRaw<DisplayEvent[]>`
     SELECT 
       id, 
@@ -74,13 +78,10 @@ export async function getTvDisplayData(): Promise<TvDisplayPayload> {
       created_at AS "createdAt"
     FROM events
     WHERE broadcast_to_tv = true
-    ORDER BY 
-      CASE 
-        WHEN start_date >= NOW() THEN 0 
-        ELSE 1 
-      END,
-      start_date ASC
-  `.catch(() => []);
+    ORDER BY
+      CASE WHEN COALESCE(end_date, start_date) >= NOW() AT TIME ZONE 'UTC' THEN start_date END ASC NULLS LAST,
+      start_date DESC, id DESC
+  `;
 
   // 2. Fetch active ticker notices (for the live ticker at bottom of screen)
   const notices = await prisma.notification.findMany({
@@ -94,35 +95,14 @@ export async function getTvDisplayData(): Promise<TvDisplayPayload> {
       category: true,
       date: true,
     },
-  }).catch(() => []);
+  });
 
-  // 3. Fallback: If no event is flagged for TV broadcast, fetch up to 3 latest upcoming events
-  let fallbackEvents: DisplayEvent[] = [];
-  if (tvEvents.length === 0) {
-    fallbackEvents = await prisma.$queryRaw<DisplayEvent[]>`
-      SELECT 
-        id, 
-        title, 
-        description, 
-        image, 
-        start_date AS "startDate", 
-        end_date AS "endDate", 
-        venue, 
-        apply_link AS "applyLink", 
-        brochure, 
-        12 AS "tvDuration",
-        created_at AS "createdAt"
-      FROM events
-      ORDER BY start_date DESC
-      LIMIT 3
-    `.catch(() => []);
-  }
-
+  // Removing the last slide must not put unselected events back on the TV.
   return {
     success: true,
-    timestamp: new Date().toISOString(),
+    timestamp,
     isUsingFallback: tvEvents.length === 0,
-    events: tvEvents.length > 0 ? tvEvents : fallbackEvents,
-    notices: notices as DisplayNotice[],
+    events: tvEvents,
+    notices,
   };
 }

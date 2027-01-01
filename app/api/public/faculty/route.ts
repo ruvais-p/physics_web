@@ -1,5 +1,6 @@
+import { getProfileLinks } from '@/lib/profile-links';
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { isScholarActive } from '@/lib/people';
 import { sanitizeWebUrl } from '@/lib/url-security';
 
@@ -17,22 +18,8 @@ export async function GET() {
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
 
-    const formattedFaculty = facultyList.map((f: any) => {
-      const profileJson = (f.profile?.profiles as Record<string, any>) || {};
-
-      // Parse social and public profile links
-      const socialLinks: Record<string, string> = {};
-      if (profileJson.google_scholar) socialLinks.scholar = profileJson.google_scholar;
-      if (profileJson.scopus) socialLinks.scopus = profileJson.scopus;
-      if (profileJson.orcid) socialLinks.orcid = profileJson.orcid;
-      if (profileJson.linkedin) socialLinks.linkedin = profileJson.linkedin;
-      if (profileJson.moodle) socialLinks.moodle = profileJson.moodle;
-      if (profileJson.iqac_profile) socialLinks.iqac = profileJson.iqac_profile;
-      if (profileJson.iris) socialLinks.iris = profileJson.iris;
-      if (profileJson.youtube) socialLinks.youtube = profileJson.youtube;
-      if (profileJson.personal_website) socialLinks.website = profileJson.personal_website;
-
-      const customProfiles = Array.isArray(profileJson.other) ? profileJson.other : [];
+    const formattedFaculty = facultyList.map((f) => {
+      const { socialLinks, customProfiles } = getProfileLinks(f.profile?.profiles);
 
       return {
         id: f.id,
@@ -51,8 +38,8 @@ export async function GET() {
         customProfiles,
         type: 'faculty' as const,
         students: f.students
-          .filter((s: any) => isScholarActive(s.expiryDate))
-          .map((s: any) => ({
+          .filter((s) => isScholarActive(s.expiryDate))
+          .map((s) => ({
           id: s.uid,
           name: s.name,
           description: s.description,

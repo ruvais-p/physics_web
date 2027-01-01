@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState, useEffect, useRef } from 'react';
 import {
   Wrench,
@@ -603,7 +605,7 @@ export default function FacilityManagementSection() {
 
                         <TableCell className="py-4">
                           <div className="w-16 h-11 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 relative shrink-0">
-                            <img
+                            <Image unoptimized width={800} height={500}
                               src={facItem.image || 'https://images.unsplash.com/photo-1581093458791-9f3c3900df4b?auto=format&fit=crop&q=80'}
                               alt={facItem.name}
                               className="w-full h-full object-cover"
@@ -723,7 +725,7 @@ export default function FacilityManagementSection() {
               <div className="flex items-center gap-4">
                 <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                   {imagePreview ? (
-                    <img
+                    <Image unoptimized width={800} height={500}
                       src={imagePreview}
                       alt="Facility Preview"
                       className="w-full h-full object-cover"

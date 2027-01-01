@@ -1,3 +1,4 @@
+import type { Event } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import path from 'path';
@@ -11,7 +12,7 @@ import { hasPdfSignature } from '@/lib/file-security';
 // GET /api/events - Fetch all events ordered by startDate desc
 export async function GET() {
   try {
-    const events = await prisma.$queryRaw<any[]>`
+    const events = await prisma.$queryRaw<Omit<Event, 'broadcastId'>[]>`
       SELECT id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv AS "broadcastToTv", tv_duration AS "tvDuration", created_at AS "createdAt", updated_at AS "updatedAt"
       FROM events
       ORDER BY start_date DESC
@@ -143,7 +144,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const result = await prisma.$queryRaw<any[]>`
+    const result = await prisma.$queryRaw<Omit<Event, 'broadcastId'>[]>`
       INSERT INTO events (title, description, image, start_date, end_date, venue, apply_link, brochure, broadcast_to_tv, tv_duration, created_at, updated_at)
       VALUES (${title}, ${description}, ${imagePath}, ${eventStartDate}, ${eventEndDate}, ${venue}, ${apply_link}, ${brochurePath}, ${broadcastToTv}, ${tvDuration}, NOW(), NOW())
       RETURNING id, title, description, image, start_date AS "startDate", end_date AS "endDate", venue, apply_link, brochure, broadcast_to_tv AS "broadcastToTv", tv_duration AS "tvDuration", created_at AS "createdAt", updated_at AS "updatedAt"

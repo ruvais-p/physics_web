@@ -1,5 +1,9 @@
 'use client';
 
+import { campusInput, campusInstant } from '@/lib/event-time';
+
+import Image from 'next/image';
+
 import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -62,6 +66,7 @@ const AdminAlumniManagementSection = dynamic(
 const AdminFacultyFullManageModal = dynamic(
   () => import('@/components/AdminFacultyFullManageModal'),
 );
+import type { TvEvent as DashboardEvent } from '@/components/TvManagementSection';
 import type { QueuedGalleryImage } from '@/components/EventGallerySection';
 const EventGallerySection = dynamic(() => import('@/components/EventGallerySection'));
 const CurriculumManagementSection = dynamic(
@@ -156,6 +161,11 @@ interface FacultyItem {
   updatedAt: string;
 }
 
+
+type SessionUser = Pick<FacultyItem, 'id' | 'name' | 'email'> &
+  Partial<Pick<FacultyItem, 'designation' | 'department' | 'room' | 'qualification' | 'mustChangePassword'>> & {
+    phone?: string | null;
+  };
 
 interface PublicationItem {
   id: string;
@@ -413,7 +423,7 @@ export default function UnifiedDashboardPage() {
   // Unified Session State
   const [loadingSession, setLoadingSession] = useState(true);
   const [role, setRole] = useState<'admin' | 'faculty' | null>(null);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   // -------------------------------------------------------------
@@ -433,10 +443,10 @@ export default function UnifiedDashboardPage() {
   const [isDeletingFaculty, setIsDeletingFaculty] = useState(false);
 
   // Events Management States
-  const [eventsList, setEventsList] = useState<any[]>([]);
+  const [eventsList, setEventsList] = useState<DashboardEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<any | null>(null);
+  const [editingEvent, setEditingEvent] = useState<DashboardEvent | null>(null);
   const [eventFormData, setEventFormData] = useState({
     title: '',
     description: '',
@@ -477,17 +487,17 @@ export default function UnifiedDashboardPage() {
     }
   };
 
-  const openEventModal = (ev?: any) => {
+  const openEventModal = (ev?: DashboardEvent) => {
     setEventError(null);
     setEventGalleryFiles([]);
     if (ev) {
       setEditingEvent(ev);
       const startRaw = ev.startDate || ev.date;
       const dStart = startRaw ? new Date(startRaw) : new Date();
-      const isoStart = !isNaN(dStart.getTime()) ? new Date(dStart.getTime() - dStart.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+      const isoStart = campusInput(dStart);
 
       const dEnd = ev.endDate ? new Date(ev.endDate) : null;
-      const isoEnd = dEnd && !isNaN(dEnd.getTime()) ? new Date(dEnd.getTime() - dEnd.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+      const isoEnd = dEnd ? campusInput(dEnd) : '';
 
       setEventFormData({
         title: ev.title || '',
@@ -510,7 +520,7 @@ export default function UnifiedDashboardPage() {
       setEventFormData({
         title: '',
         description: '',
-        startDate: new Date().toISOString().slice(0, 16),
+        startDate: campusInput(),
         endDate: '',
         venue: '',
         apply_link: '',
@@ -534,7 +544,7 @@ export default function UnifiedDashboardPage() {
     setEventGalleryFiles([]);
   };
 
-  const handleToggleTvBroadcast = async (ev: any) => {
+  const handleToggleTvBroadcast = async (ev: DashboardEvent) => {
     try {
       const nextVal = !Boolean(ev.broadcastToTv ?? ev.broadcast_to_tv);
       const res = await fetch(`/api/events/${ev.id}`, {
@@ -586,10 +596,8 @@ export default function UnifiedDashboardPage() {
       const formData = new FormData();
       formData.append('title', eventFormData.title.trim());
       formData.append('description', eventFormData.description.trim());
-      formData.append('startDate', eventFormData.startDate);
-      if (eventFormData.endDate.trim()) {
-        formData.append('endDate', eventFormData.endDate);
-      }
+      formData.append('startDate', campusInstant(eventFormData.startDate));
+      formData.append('endDate', campusInstant(eventFormData.endDate));
       formData.append('venue', eventFormData.venue.trim());
       formData.append('apply_link', eventFormData.apply_link.trim());
       formData.append('broadcastToTv', String(eventFormData.broadcastToTv));
@@ -649,8 +657,8 @@ export default function UnifiedDashboardPage() {
 
       await fetchEvents();
       closeEventModal();
-    } catch (err: any) {
-      setEventError(err.message || 'An error occurred while saving event.');
+    } catch (err) {
+      setEventError(err instanceof Error && err.message ? err.message : 'An error occurred while saving event.');
     } finally {
       setEventSaving(false);
     }
@@ -792,7 +800,7 @@ export default function UnifiedDashboardPage() {
         });
       }
 
-      let data: any = {};
+      let data: { error?: string; data?: { image?: string | null } };
       try {
         data = await res.json();
       } catch {
@@ -812,8 +820,8 @@ export default function UnifiedDashboardPage() {
 
       setAboutSuccess('About Us page content updated successfully!');
       setTimeout(() => setAboutSuccess(null), 4000);
-    } catch (err: any) {
-      setAboutError(err.message || 'An error occurred while saving About Us content.');
+    } catch (err) {
+      setAboutError(err instanceof Error && err.message ? err.message : 'An error occurred while saving About Us content.');
     } finally {
       setSavingAbout(false);
     }
@@ -943,8 +951,8 @@ export default function UnifiedDashboardPage() {
 
       await fetchHeroSlides();
       closeHeroModal();
-    } catch (err: any) {
-      setHeroFormError(err.message || 'An error occurred while saving hero slide.');
+    } catch (err) {
+      setHeroFormError(err instanceof Error && err.message ? err.message : 'An error occurred while saving hero slide.');
     } finally {
       setHeroSaving(false);
     }
@@ -1239,8 +1247,8 @@ export default function UnifiedDashboardPage() {
       await fetchPublications();
       setIsPublicationModalOpen(false);
       setEditingPublication(null);
-    } catch (err: any) {
-      setPublicationError(err.message || 'Failed to save publication.');
+    } catch (err) {
+      setPublicationError(err instanceof Error && err.message ? err.message : 'Failed to save publication.');
     } finally {
       setSavingPublication(false);
     }
@@ -1365,8 +1373,8 @@ export default function UnifiedDashboardPage() {
 
       await fetchProjects();
       closeProjectModal();
-    } catch (err: any) {
-      setProjectError(err.message || 'An error occurred while saving project.');
+    } catch (err) {
+      setProjectError(err instanceof Error && err.message ? err.message : 'An error occurred while saving project.');
     } finally {
       setSavingProject(false);
     }
@@ -1420,7 +1428,7 @@ export default function UnifiedDashboardPage() {
     }
   };
 
-  const fetchFacultySelfData = async (userData?: any) => {
+  const fetchFacultySelfData = async (userData?: SessionUser) => {
     try {
       const [profileRes, docRes, descRes, studentsRes, projectsRes, publicationsRes, allFacultyRes] = await Promise.all([
         fetch('/api/faculty/profile'),
@@ -1458,7 +1466,7 @@ export default function UnifiedDashboardPage() {
 
         if (Array.isArray(profs.other)) {
           setOtherProfiles(
-            profs.other.map((item: any, idx: number) => ({
+            profs.other.map((item: Pick<CustomProfileEntry, 'name' | 'url'>, idx: number) => ({
               id: `custom_${idx}_${Date.now()}`,
               name: item.name || '',
               url: item.url || '',
@@ -1497,7 +1505,7 @@ export default function UnifiedDashboardPage() {
 
       if (allFacultyRes.ok) {
         const afData = await allFacultyRes.json();
-        setAllDbFaculty(afData.map((f: any) => ({ id: f.id, name: f.name, designation: f.designation })));
+        setAllDbFaculty(afData.map((f: { id: string; name: string; designation?: string }) => ({ id: f.id, name: f.name, designation: f.designation })));
       }
     } catch (err) {
       console.error('Failed to load faculty self data:', err);
@@ -1645,8 +1653,8 @@ export default function UnifiedDashboardPage() {
 
       await fetchNotifications();
       closeModal();
-    } catch (err: any) {
-      setFormError(err.message || 'An error occurred while saving.');
+    } catch (err) {
+      setFormError(err instanceof Error && err.message ? err.message : 'An error occurred while saving.');
     } finally {
       setSaving(false);
     }
@@ -1763,7 +1771,7 @@ export default function UnifiedDashboardPage() {
         : '/api/admin/faculty';
       const method = editingFaculty ? 'PUT' : 'POST';
 
-      const payload: any = {
+      const payload: Partial<typeof facultyFormData> = {
         name: facultyFormData.name,
         email: facultyFormData.email,
         designation: facultyFormData.designation,
@@ -1793,8 +1801,8 @@ export default function UnifiedDashboardPage() {
 
       await fetchFaculty();
       closeFacultyModal();
-    } catch (err: any) {
-      setFacultyFormError(err.message || 'An error occurred while saving faculty account.');
+    } catch (err) {
+      setFacultyFormError(err instanceof Error && err.message ? err.message : 'An error occurred while saving faculty account.');
     } finally {
       setFacultySaving(false);
     }
@@ -2004,14 +2012,14 @@ export default function UnifiedDashboardPage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setCurrentUser((prev: any) => (prev ? { ...prev, mustChangePassword: false } : null));
+      setCurrentUser((prev) => (prev ? { ...prev, mustChangePassword: false } : null));
 
       setTimeout(() => {
         setShowPasswordModal(false);
         setPasswordSuccess(null);
       }, 1500);
-    } catch (err: any) {
-      setPasswordError(err.message || 'An error occurred.');
+    } catch (err) {
+      setPasswordError(err instanceof Error && err.message ? err.message : 'An error occurred.');
     } finally {
       setChangingPassword(false);
     }
@@ -2055,7 +2063,7 @@ export default function UnifiedDashboardPage() {
     setSavingProfiles(true);
 
     try {
-      const profilesPayload: Record<string, any> = {};
+      const profilesPayload: Record<string, string | { name: string; url: string }[]> = {};
 
       selectedPlatforms.forEach((key) => {
         const urlVal = (platformUrls[key] || '').trim();
@@ -2089,7 +2097,7 @@ export default function UnifiedDashboardPage() {
         throw new Error(data.error || 'Failed to update contact & public profiles.');
       }
 
-      setCurrentUser((prev: any) =>
+      setCurrentUser((prev) =>
         prev
           ? {
               ...prev,
@@ -2105,8 +2113,8 @@ export default function UnifiedDashboardPage() {
         setIsProfilesModalOpen(false);
         setProfilesSuccess(null);
       }, 1500);
-    } catch (err: any) {
-      setProfilesError(err.message || 'An error occurred while saving profiles.');
+    } catch (err) {
+      setProfilesError(err instanceof Error && err.message ? err.message : 'An error occurred while saving profiles.');
     } finally {
       setSavingProfiles(false);
     }
@@ -2189,8 +2197,8 @@ export default function UnifiedDashboardPage() {
         setIsDocModalOpen(false);
         setDocSuccess(null);
       }, 1500);
-    } catch (err: any) {
-      setDocError(err.message || 'An error occurred during file upload.');
+    } catch (err) {
+      setDocError(err instanceof Error && err.message ? err.message : 'An error occurred during file upload.');
     } finally {
       setUploadingDocs(false);
     }
@@ -2225,8 +2233,8 @@ export default function UnifiedDashboardPage() {
 
       setDocSuccess(`Successfully deleted ${typeLabel}.`);
       setTimeout(() => setDocSuccess(null), 2000);
-    } catch (err: any) {
-      setDocError(err.message || `Failed to delete ${typeLabel}.`);
+    } catch (err) {
+      setDocError(err instanceof Error && err.message ? err.message : `Failed to delete ${typeLabel}.`);
     }
   };
 
@@ -2274,8 +2282,8 @@ export default function UnifiedDashboardPage() {
         setIsDescModalOpen(false);
         setDescSuccess(null);
       }, 1500);
-    } catch (err: any) {
-      setDescError(err.message || 'An error occurred while saving description.');
+    } catch (err) {
+      setDescError(err instanceof Error && err.message ? err.message : 'An error occurred while saving description.');
     } finally {
       setSavingDesc(false);
     }
@@ -2390,8 +2398,8 @@ export default function UnifiedDashboardPage() {
         closeStudentModal();
         setStudentSuccess(null);
       }, 1200);
-    } catch (err: any) {
-      setStudentError(err.message || 'An error occurred while saving student profile.');
+    } catch (err) {
+      setStudentError(err instanceof Error && err.message ? err.message : 'An error occurred while saving student profile.');
     } finally {
       setSavingStudent(false);
     }
@@ -2418,7 +2426,7 @@ export default function UnifiedDashboardPage() {
   // -------------------------------------------------------------
   if (loadingSession) {
     return (
-      <div className="min-h-screen bg-[#faf7f2] flex flex-col items-center justify-center space-y-4 font-serif text-slate-800">
+      <div className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center space-y-4 font-serif text-slate-800">
         <div className="w-12 h-12 border-4 border-oxford border-t-transparent rounded-full animate-spin" />
         <p className="text-lg font-semibold text-oxford">Verifying Session & Loading Dashboard...</p>
       </div>
@@ -2443,7 +2451,7 @@ export default function UnifiedDashboardPage() {
     );
 
     return (
-      <Tabs value={adminTab} onValueChange={(val) => setAdminTab(val as any)} className="min-h-screen bg-[#faf7f2] text-slate-900 flex flex-col md:flex-row font-serif selection:bg-oxford selection:text-white">
+      <Tabs value={adminTab} onValueChange={(val) => setAdminTab(val as typeof adminTab)} className="portal-shell min-h-screen bg-surface-canvas text-slate-900 flex flex-col md:flex-row font-serif selection:bg-oxford selection:text-white">
         {/* Left Sidebar */}
         <aside className="w-full md:w-80 lg:w-[320px] bg-oxford border-none text-white flex flex-col justify-between shrink-0 h-auto md:h-screen md:sticky md:top-0 p-4 sm:p-5 lg:p-6 shadow-2xl z-40 overflow-hidden">
           {/* Portal Branding Header */}
@@ -3091,7 +3099,7 @@ export default function UnifiedDashboardPage() {
                 <div className="md:col-span-5">
                   <div className="w-full aspect-[4/3] rounded-2xl bg-slate-900 overflow-hidden border border-slate-200 relative group shadow-sm flex items-center justify-center">
                     {aboutImagePreview ? (
-                      <img
+                      <Image unoptimized width={800} height={500}
                         src={aboutImagePreview}
                         alt="About section preview"
                         className="w-full h-full object-cover"
@@ -3256,7 +3264,7 @@ export default function UnifiedDashboardPage() {
                     placeholder="Enter About Us description using Markdown..."
                     value={aboutContent}
                     onChange={(e) => setAboutContent(e.target.value)}
-                    className="w-full bg-white border border-[#e8e2d5] rounded-xl p-4 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford leading-relaxed"
+                    className="w-full bg-white border border-slate-200 rounded-xl p-4 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford leading-relaxed"
                   />
                 </div>
               ) : (
@@ -3350,7 +3358,7 @@ export default function UnifiedDashboardPage() {
                         </TableCell>
                         <TableCell className="py-4">
                           <div className="w-20 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
-                            <img src={slide.image} alt={slide.title} className="w-full h-full object-cover" />
+                            <Image unoptimized width={800} height={500} src={slide.image} alt={slide.title} className="w-full h-full object-cover" />
                           </div>
                         </TableCell>
                         <TableCell className="font-bold text-slate-900 max-w-xs text-base py-4">
@@ -4014,7 +4022,7 @@ export default function UnifiedDashboardPage() {
                       <TableRow key={ev.id} className="hover:bg-slate-50/40">
                         <TableCell className="py-3">
                           <div className="w-16 h-12 rounded-lg bg-slate-900 overflow-hidden border border-slate-200">
-                            <img src={ev.image} alt={ev.title} className="w-full h-full object-cover" />
+                            <Image unoptimized width={800} height={500} src={ev.image} alt={ev.title} className="w-full h-full object-cover" />
                           </div>
                         </TableCell>
 
@@ -4201,7 +4209,7 @@ export default function UnifiedDashboardPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-bold text-slate-700">Start Date & Time *</label>
+                  <label className="text-sm font-bold text-slate-700">Start Date & Time (IST) *</label>
                   <Input
                     type="datetime-local"
                     value={eventFormData.startDate}
@@ -4211,7 +4219,7 @@ export default function UnifiedDashboardPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-bold text-slate-700">End Date & Time (Optional)</label>
+                  <label className="text-sm font-bold text-slate-700">End Date & Time (IST, optional)</label>
                   <Input
                     type="datetime-local"
                     value={eventFormData.endDate}
@@ -4262,7 +4270,7 @@ export default function UnifiedDashboardPage() {
 
                 {eventImagePreview && (
                   <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-200 mt-2 group">
-                    <img src={eventImagePreview} alt="Preview" className="w-full h-full object-cover" />
+                    <Image unoptimized width={800} height={500} src={eventImagePreview} alt="Preview" className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => {
@@ -4346,7 +4354,7 @@ export default function UnifiedDashboardPage() {
                   placeholder="Enter event details, schedule, key topics, resource persons..."
                   value={eventFormData.description}
                   onChange={(e) => setEventFormData({ ...eventFormData, description: e.target.value })}
-                  className="w-full bg-white border border-[#e8e2d5] rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford leading-relaxed"
+                  className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford leading-relaxed"
                 />
               </div>
 
@@ -4980,7 +4988,7 @@ export default function UnifiedDashboardPage() {
                   placeholder="Pioneering research in magnetic nanocomposites, quantum transport..."
                   value={heroFormData.description}
                   onChange={(e) => setHeroFormData({ ...heroFormData, description: e.target.value })}
-                  className="w-full bg-white border border-[#e8e2d5] rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford"
+                  className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford"
                 />
               </div>
 
@@ -4992,7 +5000,7 @@ export default function UnifiedDashboardPage() {
                 <div className="flex items-center gap-4">
                   <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                     {heroImagePreview ? (
-                      <img
+                      <Image unoptimized width={1200} height={600}
                         src={heroImagePreview}
                         alt="Hero Slide Preview"
                         className="w-full h-full object-cover"
@@ -5104,7 +5112,7 @@ export default function UnifiedDashboardPage() {
   // RENDER FACULTY DASHBOARD (IF ROLE IS FACULTY)
   // -------------------------------------------------------------
   return (
-    <Tabs value={facultyTab} onValueChange={(val) => setFacultyTab(val as any)} className="min-h-screen bg-[#faf7f2] text-slate-900 flex flex-col md:flex-row font-sans selection:bg-oxford selection:text-white">
+    <Tabs value={facultyTab} onValueChange={(val) => setFacultyTab(val as typeof facultyTab)} className="portal-shell min-h-screen bg-surface-canvas text-slate-900 flex flex-col md:flex-row font-sans selection:bg-oxford selection:text-white">
       {/* Left Sidebar */}
       <aside className="w-full md:w-80 lg:w-[320px] bg-oxford border-none text-white flex flex-col justify-between shrink-0 h-auto md:h-screen md:sticky md:top-0 p-4 sm:p-5 lg:p-6 shadow-2xl z-40 font-sans overflow-hidden">
         {/* Portal Branding Header */}
@@ -5363,7 +5371,7 @@ export default function UnifiedDashboardPage() {
                     title="Click to update profile photo"
                   >
                     {imagePath ? (
-                      <img
+                      <Image unoptimized width={800} height={500}
                         src={imagePath}
                         alt={currentUser?.name || 'Faculty Avatar'}
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -5776,7 +5784,7 @@ export default function UnifiedDashboardPage() {
               <div className="p-12 text-center text-slate-500 space-y-3">
                 <GraduationCap className="w-10 h-10 mx-auto text-slate-400" />
                 <p className="text-base font-semibold text-slate-800">No research scholars listed yet.</p>
-                <p className="text-xs text-slate-500 font-sans">Click "Add Research Scholar" to register student research profiles.</p>
+                <p className="text-xs text-slate-500 font-sans">Click &quot;Add Research Scholar&quot; to register student research profiles.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -5784,7 +5792,7 @@ export default function UnifiedDashboardPage() {
                   <div key={st.uid} className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex items-start gap-3 relative group shadow-xs hover:bg-white hover:border-slate-300 transition-all">
                     <div className="w-14 h-14 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0">
                       {st.image ? (
-                        <img src={st.image} alt={st.name} className="w-full h-full object-cover" />
+                        <Image unoptimized width={64} height={64} src={st.image} alt={st.name} className="w-full h-full object-cover" />
                       ) : (
                         <User className="w-full h-full p-2 text-slate-400" />
                       )}
@@ -5848,7 +5856,7 @@ export default function UnifiedDashboardPage() {
               <div className="p-12 text-center text-slate-500 space-y-3">
                 <BookOpen className="w-10 h-10 mx-auto text-slate-400" />
                 <p className="text-base font-semibold text-slate-800">No publications listed yet.</p>
-                <p className="text-xs text-slate-500 font-sans">Click "Add Publication" to add your research publications.</p>
+                <p className="text-xs text-slate-500 font-sans">Click &quot;Add Publication&quot; to add your research publications.</p>
               </div>
             ) : (
               <div className="space-y-4 font-sans">
@@ -5944,7 +5952,7 @@ export default function UnifiedDashboardPage() {
               <div className="p-12 text-center text-slate-500 space-y-3">
                 <FlaskConical className="w-10 h-10 mx-auto text-slate-400" />
                 <p className="text-base font-semibold text-slate-800">No research projects added yet.</p>
-                <p className="text-xs text-slate-500 font-sans">Click "Create Project" to record sponsored or funded research projects.</p>
+                <p className="text-xs text-slate-500 font-sans">Click &quot;Create Project&quot; to record sponsored or funded research projects.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -6390,7 +6398,7 @@ export default function UnifiedDashboardPage() {
               {(imagePreviewUrl || imagePath) && (
                 <div className="flex items-center gap-3 p-2 bg-white rounded-xl border border-slate-200">
                   <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-200 shrink-0">
-                    <img src={imagePreviewUrl || imagePath!} alt="Preview" className="w-full h-full object-cover" />
+                    <Image unoptimized width={800} height={500} src={imagePreviewUrl || imagePath!} alt="Preview" className="w-full h-full object-cover" />
                   </div>
                   <div className="text-xs">
                     <p className="font-bold text-slate-800">{selectedImageFile ? 'New photo selected' : 'Current photo'}</p>
@@ -6653,7 +6661,7 @@ export default function UnifiedDashboardPage() {
                 placeholder="e.g. Ph.D. Scholar working on Quantum Photonics"
                 value={studentDescription}
                 onChange={(e) => setStudentDescription(e.target.value)}
-                className="w-full bg-white border border-[#e8e2d5] rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford"
+                className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford"
               />
             </div>
 
@@ -6680,7 +6688,7 @@ export default function UnifiedDashboardPage() {
               />
               {studentImagePreviewUrl && (
                 <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 mt-2">
-                  <img src={studentImagePreviewUrl} alt="Scholar preview" className="w-full h-full object-cover" />
+                  <Image unoptimized width={800} height={500} src={studentImagePreviewUrl} alt="Scholar preview" className="w-full h-full object-cover" />
                 </div>
               )}
             </div>
@@ -7120,7 +7128,7 @@ export default function UnifiedDashboardPage() {
                 placeholder="Enter project summary, objectives, or key achievements..."
                 value={projectFormData.description}
                 onChange={(e) => setProjectFormData({ ...projectFormData, description: e.target.value })}
-                className="w-full bg-white border border-[#e8e2d5] rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford leading-relaxed"
+                className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford leading-relaxed"
               />
             </div>
 
@@ -7185,7 +7193,7 @@ export default function UnifiedDashboardPage() {
                 placeholder="Pioneering research in magnetic nanocomposites, quantum transport..."
                 value={heroFormData.description}
                 onChange={(e) => setHeroFormData({ ...heroFormData, description: e.target.value })}
-                className="w-full bg-white border border-[#e8e2d5] rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford"
+                className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-900 font-sans focus:outline-none focus:ring-2 focus:ring-oxford"
               />
             </div>
 
@@ -7197,7 +7205,7 @@ export default function UnifiedDashboardPage() {
               <div className="flex items-center gap-4">
                 <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                   {heroImagePreview ? (
-                    <img
+                    <Image unoptimized width={1200} height={600}
                       src={heroImagePreview}
                       alt="Hero Slide Preview"
                       className="w-full h-full object-cover"

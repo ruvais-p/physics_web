@@ -1,5 +1,5 @@
 import EventsPageClient, { type EventItem } from '@/components/EventsPageClient';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/public-prisma';
 import { getPageHero } from '@/lib/page-hero';
 
 export const revalidate = 300;

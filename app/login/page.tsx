@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, Suspense, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Lock, Mail, ArrowRight, ShieldAlert, Eye, EyeOff } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -42,21 +43,21 @@ function UnifiedLoginForm() {
 
       // Perform a full navigation so all auth cookies are attached and the dashboard initializes cleanly
       window.location.href = targetDestination;
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred while signing in.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'An unexpected error occurred while signing in.');
       setLoading(false);
     }
   };
 
   return (
-    <Card className="w-full max-w-md bg-white border border-[#e8e2d5] rounded-2xl p-4 shadow-xl relative z-10">
+    <Card className="login-card w-full max-w-md bg-white border border-slate-200 rounded-2xl p-4 shadow-xl relative z-10">
       <CardHeader className="text-center space-y-2 pb-6">
         <div className="w-12 h-12 rounded-2xl bg-oxford/5 border border-oxford/10 text-oxford mx-auto flex items-center justify-center shadow-xs">
           <Lock className="w-6 h-6" />
         </div>
-        <CardTitle className="text-2xl font-bold font-serif text-slate-900 tracking-tight">
-          Department Portal Sign In
-        </CardTitle>
+        <h1 className="text-2xl font-bold font-serif text-slate-900 tracking-tight">
+          Portal sign in
+        </h1>
         <CardDescription className="text-sm text-slate-500">
           Sign in with your registered email address and password.
         </CardDescription>
@@ -74,36 +75,40 @@ function UnifiedLoginForm() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email Input */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Email Address (Username)
+            <label htmlFor="portal-email" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+              Email address
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
               <Input
+                id="portal-email"
+                autoComplete="username"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="faculty@physics.cusat.ac.in"
-                className="pl-10 text-base h-12 bg-white text-slate-900 border-[#e8e2d5] focus:ring-2 focus:ring-oxford"
+                className="pl-10 text-base h-12 bg-white text-slate-900 border-slate-200 focus:ring-2 focus:ring-oxford"
               />
             </div>
           </div>
 
           {/* Password Input */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            <label htmlFor="portal-password" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
               Password
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
               <Input
+                id="portal-password"
+                autoComplete="current-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="pl-10 pr-11 text-base h-12 bg-white text-slate-900 border-[#e8e2d5] focus:ring-2 focus:ring-oxford font-sans"
+                className="pl-10 pr-11 text-base h-12 bg-white text-slate-900 border-slate-200 focus:ring-2 focus:ring-oxford font-sans"
               />
               <button
                 type="button"
@@ -134,7 +139,7 @@ function UnifiedLoginForm() {
               </div>
             ) : (
               <>
-                <span>Sign In to Portal</span>
+                <span>Sign in</span>
                 <ArrowRight className="w-4.5 h-4.5" />
               </>
             )}
@@ -147,21 +152,17 @@ function UnifiedLoginForm() {
 
 export default function UnifiedLoginPage() {
   return (
-    <div className="min-h-screen bg-[#faf7f2] text-slate-900 flex items-center justify-center font-serif selection:bg-oxford selection:text-white relative overflow-hidden p-6">
-      {/* Background Decorative Glow Effects */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-amber-600/5 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-[350px] h-[350px] bg-amber-900/5 blur-[100px] rounded-full pointer-events-none" />
-
-      {/* Main Container */}
+    <main className="portal-login">
+      <Link href="/" className="login-home">&larr; Department of Physics</Link>
       <Suspense
         fallback = {
-          <Card className="w-full max-w-md bg-white border border-[#e8e2d5] rounded-2xl p-12 text-center flex items-center justify-center shadow-xl">
+          <Card className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-12 text-center flex items-center justify-center shadow-xl">
             <div className="w-8 h-8 border-2 border-oxford border-t-transparent rounded-full animate-spin" />
           </Card>
         }
       >
         <UnifiedLoginForm />
       </Suspense>
-    </div>
+    </main>
   );
 }

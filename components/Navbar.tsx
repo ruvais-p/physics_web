@@ -1,393 +1,147 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import PhysicsMark from './PhysicsMark';
 import { usePathname } from 'next/navigation';
-import { Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
-import {
-  DEFAULT_PROGRAMME_ITEMS,
-  type ProgrammeNavItem,
-} from '@/lib/nav-programmes';
-import { useProgrammes, handleInPageNav } from '@/lib/use-programmes';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, Menu, Search, X } from 'lucide-react';
+import type { ProgrammeNavItem } from '@/lib/nav-programmes';
+import { handleInPageNav, useProgrammes } from '@/lib/use-programmes';
 
-interface NavItem {
-  name: string;
-  href: string;
-  iconType: 'chevron' | 'dropdown';
-  dropdown?: ProgrammeNavItem[];
-}
+type Section = ProgrammeNavItem & { children?: ProgrammeNavItem[] };
 
-const NAV_ITEMS: NavItem[] = [
-  {
-    name: 'Home',
-    href: '/',
-    iconType: 'chevron',
-  },
-  {
-    name: 'About',
-    href: '/about',
-    iconType: 'chevron',
-  },
-  {
-    name: 'People',
-    href: '/people',
-    iconType: 'chevron',
-    dropdown: [
-      { name: 'Faculty Members', href: '/people/faculty' },
-      { name: 'Staff Members', href: '/people/staff' },
-      { name: 'Research Scholars', href: '/people/scholars' },
-    ],
-  },
-  {
-    name: 'Programmes',
-    href: '/courses',
-    iconType: 'chevron',
-    dropdown: DEFAULT_PROGRAMME_ITEMS,
-  },
-  {
-    name: 'Research',
-    href: '/research',
-    iconType: 'chevron',
-    dropdown: [
-      { name: 'Research Laboratories', href: '/research' },
-      { name: 'Projects & Grants', href: '/projects' },
-      { name: 'Publications', href: '/journals' },
-      { name: 'Key Facilities', href: '/facilities' },
-      { name: 'Associated Centres', href: '/centres' },
-    ],
-  },
-  {
-    name: 'Announcements',
-    href: '/announcements',
-    iconType: 'chevron',
-    dropdown: [
-      { name: 'Events', href: '/events' },
-      { name: 'News', href: '/news' },
-      { name: 'Notifications', href: '/announcements' },
-    ],
-  },
-  {
-    name: 'Alumni',
-    href: '/alumni',
-    iconType: 'chevron',
-  },
-  {
-    name: 'Contact',
-    href: '/contact',
-    iconType: 'chevron',
-  },
-];
-
-const DARK_HERO_ROUTES = [
-  '/',
-  '/about',
-  '/people',
-  '/people/faculty',
-  '/people/staff',
-  '/people/scholars',
-  '/courses',
-  '/research',
-  '/facilities',
-  '/journals',
-  '/projects',
-  '/events',
-  '/news',
-  '/announcements',
-  '/contact',
-  '/alumni',
-  '/library',
-  '/centres',
-];
-
-interface NavbarProps {
-  initialProgrammes?: ProgrammeNavItem[];
-}
-
-export default function Navbar({ initialProgrammes }: NavbarProps = {}) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const [expandedMobileItem, setExpandedMobileItem] = useState<string | null>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
+export default function Navbar({ initialProgrammes }: { initialProgrammes?: ProgrammeNavItem[] }) {
   const pathname = usePathname();
-
   const programmes = useProgrammes(initialProgrammes);
+  const [open, setOpen] = useState('');
+  const [mobile, setMobile] = useState(false);
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLDialogElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
 
-  // Close mobile drawer when route changes
+  const sections: Section[] = [
+    { name: 'Home', href: '/' },
+    { name: 'About', href: '/about', children: [
+      { name: 'Alumni', href: '/alumni' },
+      { name: 'Department library', href: '/library' },
+      { name: 'CUSAT website', href: 'https://cusat.ac.in' },
+    ] },
+    { name: 'Academics', href: '/courses', children: programmes },
+    { name: 'Research', href: '/research', children: [
+      { name: 'Projects & grants', href: '/projects' },
+      { name: 'Publications', href: '/journals' },
+      { name: 'Facilities', href: '/facilities' },
+      { name: 'Associated centres', href: '/centres' },
+    ] },
+    { name: 'People', href: '/people', children: [
+      { name: 'Faculty members', href: '/people/faculty' },
+      { name: 'Research scholars', href: '/people/scholars' },
+      { name: 'Staff members', href: '/people/staff' },
+    ] },
+    { name: 'Updates', href: '/announcements', children: [
+      { name: 'Events', href: '/events' },
+      { name: 'News & awards', href: '/news' },
+    ] },
+    { name: 'Contact', href: '/contact' },
+  ];
+  const destinations = sections.flatMap(s => [s, ...(s.children || [])])
+    .filter(item => (item.name + ' ' + item.href + (item.href === '/courses' ? ' programmes curriculum' : ''))
+    .toLowerCase().includes(query.trim().toLowerCase()));
+
+  const close = useCallback(() => {
+    setOpen('');
+    setMobile(false);
+    search.current?.close();
+  }, []);
+  const showSearch = useCallback(() => {
+    close();
+    setQuery('');
+    search.current?.showModal();
+  }, [close]);
   useEffect(() => {
-    setMobileMenuOpen(false);
-    setExpandedMobileItem(null);
-  }, [pathname]);
-
-  const navItems = NAV_ITEMS.map((item) => {
-    if (item.name === 'Programmes') {
-      return {
-        ...item,
-        dropdown: programmes,
-      };
-    }
-    return item;
-  });
-
-  // Check if current route has a dark full-bleed hero banner
-  const hasDarkHero =
-    DARK_HERO_ROUTES.includes(pathname) ||
-    pathname.startsWith('/events/') ||
-    pathname.startsWith('/research/') ||
-    pathname.startsWith('/facilities/') ||
-    pathname.startsWith('/centres/');
-
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 40) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        close();
+        if (mobile) menu.current?.focus();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        showSearch();
       }
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    const outside = (e: PointerEvent) => {
+      if (!header.current?.contains(e.target as Node)) close();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [mobile, close, showSearch]);
 
-  const isWhiteNav = !hasDarkHero || isScrolled || mobileMenuOpen;
-
-  const handleNavClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    href: string,
-    closeMobile = false
-  ) => {
-    handleInPageNav(e, href, pathname, () => {
-      if (closeMobile) setMobileMenuOpen(false);
-      setActiveDropdown(null);
-    });
-  };
+  const link = (item: ProgrammeNavItem) => (
+    <Link key={item.href + item.name} href={item.href}
+      onClick={e => handleInPageNav(e, item.href, pathname, close)}>
+      {item.name}<ArrowUpRight size={16} />
+    </Link>
+  );
 
   return (
-    <header className="sticky top-0 z-50 w-full transition-all duration-300">
-      {/* Dynamic Top-Attached Navbar Container (Sleek & Compact) */}
-      <div
-        className={`w-full px-4 sm:px-8 lg:px-12 py-2.5 sm:py-3.5 lg:py-4 transition-all duration-300 border-b ${isWhiteNav
-            ? 'bg-white/95 backdrop-blur-xl border-slate-200/80 shadow-md shadow-oxford/5'
-            : 'bg-transparent border-transparent'
-          }`}
-      >
-        <div className="max-w-[1536px] mx-auto flex items-center justify-between">
-
-          {/* Left: Brand Logo (Department of Physics) */}
-          <div className="flex items-center shrink-0">
-            <Link
-              id="nav-brand-link"
-              href="/"
-              scroll={true}
-              onClick={(e) => handleNavClick(e, '/')}
-              className="flex items-center group py-1"
-              aria-label="Department of Physics Home"
-            >
-              <div className="h-10 sm:h-12 lg:h-14 w-auto text-cyan-accent group-hover:scale-105 transition-transform duration-300 drop-shadow-sm flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 255 184" className="h-full w-auto fill-current text-cyan-accent overflow-visible">
-                  <text x="2" y="124" fontFamily="Georgia, 'Times New Roman', serif" fontSize="110" fontWeight="900" fill="currentColor">D</text>
-                  <g transform="translate(112, 80)">
-                    <ellipse cx="0" cy="0" rx="25" ry="70" stroke="currentColor" strokeWidth="3.5" fill="none" />
-                    <ellipse cx="0" cy="0" rx="25" ry="70" stroke="currentColor" strokeWidth="3.5" fill="none" transform="rotate(60)" />
-                    <ellipse cx="0" cy="0" rx="25" ry="70" stroke="currentColor" strokeWidth="3.5" fill="none" transform="rotate(-60)" />
-                    <circle cx="0" cy="0" r="16" fill="currentColor" />
-                  </g>
-                  <text x="145" y="124" fontFamily="Georgia, 'Times New Roman', serif" fontSize="110" fontWeight="900" fill="currentColor">P</text>
-                </svg>
+    <header ref={header} className="site-header">
+      <a className="skip-link" href="#content">Skip to content</a>
+      <div className="wrap masthead">
+        <Link className="brand" href="/" onClick={e => handleInPageNav(e, '/', pathname, close)}>
+          <Image src="/CUSAT3.png" alt="" width={48} height={58} loading="eager" />
+          <div><strong>CUSAT</strong><span>Department of Physics</span></div>
+        </Link>
+        <nav id="primary-nav" className={mobile ? 'main-nav expanded' : 'main-nav'} aria-label="Main navigation">
+          {sections.map(({ name, href, children }) => {
+            const active = pathname === href || (href !== '/' && pathname.startsWith(href + '/')) ||
+              children?.some(item => item.href === pathname || pathname.startsWith(item.href + '/'));
+            const expanded = open === name;
+            return (
+              <div className="nav-group" key={name} data-active={active || undefined}
+                onPointerEnter={e => { if (e.pointerType === 'mouse' && !mobile) setOpen(name); }}
+                onPointerLeave={e => { if (e.pointerType === 'mouse' && !mobile) setOpen(''); }}
+                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget) && !mobile) setOpen(''); }}>
+                <Link href={href} aria-current={pathname === href ? 'page' : undefined}
+                  onClick={e => handleInPageNav(e, href, pathname, close)}>{name}</Link>
+                {children && <>
+                  <button aria-label={name + ' menu'} aria-expanded={expanded}
+                    onClick={e => setOpen(expanded && (mobile || !e.detail) ? '' : name)}><ChevronDown size={15} /></button>
+                  {expanded && <div className="nav-pop">{children.map(link)}</div>}
+                </>}
               </div>
-            </Link>
-          </div>
-
-          {/* Right: Desktop Navigation Links, CUSAT Logo & Mobile Menu Toggle */}
-          <div className="flex items-center gap-5 sm:gap-6 xl:gap-7">
-            {/* Desktop Navigation Links */}
-            <nav id="desktop-navbar" className="hidden lg:flex items-center space-x-6 xl:space-x-8">
-              {navItems.map((item) => {
-                const isDirectActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href.split('#')[0]));
-                const isDropdownActive = Boolean(item.dropdown?.some((sub) => pathname === sub.href || (sub.href !== '/' && pathname.startsWith(sub.href.split('#')[0]))));
-                const isActive = isDirectActive || isDropdownActive;
-                const hasDropdown = Boolean(item.dropdown && item.dropdown.length > 0);
-
-                return (
-                  <div
-                    key={item.name}
-                    className="relative group"
-                    onMouseEnter={() => hasDropdown && setActiveDropdown(item.name)}
-                    onMouseLeave={() => setActiveDropdown(null)}
-                  >
-                    <Link
-                      id={`nav-link-${item.name.toLowerCase().replace(/\s+/g, '-')}`}
-                      href={item.href}
-                      scroll={true}
-                      onClick={(e) => handleNavClick(e, item.href)}
-                      className={`flex items-center space-x-1.5 text-base sm:text-lg lg:text-lg font-semibold transition-colors ${isWhiteNav
-                          ? isActive ? 'text-cyan-accent font-bold' : 'text-oxford hover:text-cyan-accent'
-                          : isActive ? 'text-white font-bold drop-shadow' : 'text-white/90 hover:text-cyan-accent'
-                        }`}
-                    >
-                      <span>{item.name}</span>
-                      {hasDropdown && (
-                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${activeDropdown === item.name ? 'rotate-180 text-cyan-accent' : 'opacity-70'}`} />
-                      )}
-                    </Link>
-
-                    {/* Dropdown Menu */}
-                    {hasDropdown && activeDropdown === item.name && (
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 z-50">
-                        <div className={`w-72 sm:w-80 max-h-[75vh] overflow-y-auto border rounded-xl shadow-2xl p-2.5 transition-colors ${isWhiteNav
-                            ? 'bg-white/95 border-slate-200 shadow-xl'
-                            : 'bg-slate-900/95 backdrop-blur-2xl border-white/20'
-                          }`}>
-                          {item.dropdown?.map((sub) => (
-                            <Link
-                              key={`${sub.name}-${sub.href}`}
-                              href={sub.href}
-                              scroll={true}
-                              onClick={(e) => handleNavClick(e, sub.href)}
-                              className={`block px-4 py-2.5 rounded-lg text-sm sm:text-base transition-colors leading-snug ${isWhiteNav
-                                  ? 'text-slate-800 hover:bg-slate-100 hover:text-cyan-accent font-medium'
-                                  : 'text-slate-200 hover:bg-white/15 hover:text-sky-300'
-                                }`}
-                            >
-                              {sub.name}
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
-
-            {/* Divider between Nav Links and CUSAT Logo */}
-            <div className={`hidden lg:block h-7 sm:h-8 w-px transition-colors ${isWhiteNav ? 'bg-slate-200' : 'bg-white/30'}`} />
-
-            {/* CUSAT University Red Logo on Right Side */}
-            <a
-              href="https://cusat.ac.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center group shrink-0"
-              aria-label="Cochin University of Science and Technology"
-            >
-              <Image
-                src="/CUSAT3.png"
-                alt="CUSAT Logo"
-                width={56}
-                height={56}
-                className="h-9 sm:h-11 lg:h-12 w-auto object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-sm"
-              />
-            </a>
-
-            {/* Mobile Menu Toggle Button */}
-            <div className="flex lg:hidden items-center">
-              <button
-                id="mobile-menu-toggle-btn"
-                type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`p-3 rounded-xl focus:outline-none transition-colors ${isWhiteNav ? 'text-oxford hover:bg-slate-100' : 'text-white hover:bg-white/20'
-                  }`}
-                aria-expanded={mobileMenuOpen}
-                aria-label="Toggle navigation menu"
-              >
-                {mobileMenuOpen ? <X className="w-8 h-8" /> : <Menu className="w-8 h-8" />}
-              </button>
-            </div>
-          </div>
-
+            );
+          })}
+        </nav>
+        <div className="nav-tools">
+          <button className="icon-btn" aria-label="Search site" title="Search (Ctrl + K)" onClick={showSearch}><Search size={21} /></button>
+          <button ref={menu} className="icon-btn menu-toggle" aria-expanded={mobile} aria-controls="primary-nav"
+            aria-label="Toggle navigation" onClick={() => { setOpen(''); setMobile(!mobile); }}>{mobile ? <X /> : <Menu />}</button>
+          <Link className="header-mark" href="/" aria-label="Department of Physics home" onClick={e => handleInPageNav(e, '/', pathname, close)}>
+            <PhysicsMark />
+          </Link>
         </div>
-
-        {/* Mobile Menu Drawer (Scrollable, with Accordion Submenus) */}
-        {mobileMenuOpen && (
-          <div
-            className={`lg:hidden mt-3 pt-3 border-t max-h-[calc(100vh-5.5rem)] overflow-y-auto overscroll-contain pb-8 space-y-1.5 ${
-              isWhiteNav ? 'border-slate-200' : 'border-white/20'
-            }`}
-          >
-            {navItems.map((item) => {
-              const isDirectActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href.split('#')[0]));
-              const isDropdownActive = Boolean(item.dropdown?.some((sub) => pathname === sub.href || (sub.href !== '/' && pathname.startsWith(sub.href.split('#')[0]))));
-              const isActive = isDirectActive || isDropdownActive;
-              const hasDropdown = Boolean(item.dropdown && item.dropdown.length > 0);
-              const isExpanded = expandedMobileItem === item.name;
-
-              return (
-                <div key={item.name} className="space-y-1">
-                  <div className="flex items-center justify-between rounded-xl">
-                    <Link
-                      href={item.href}
-                      scroll={true}
-                      onClick={(e) => handleNavClick(e, item.href, !hasDropdown)}
-                      className={`flex-1 flex items-center px-4 py-2.5 rounded-xl text-base font-semibold transition-colors ${
-                        isActive
-                          ? 'text-cyan-accent font-bold bg-cyan-accent/10'
-                          : isWhiteNav
-                          ? 'text-oxford hover:bg-slate-100 hover:text-cyan-accent'
-                          : 'text-white hover:bg-white/15'
-                      }`}
-                    >
-                      <span>{item.name}</span>
-                    </Link>
-
-                    {hasDropdown && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedMobileItem(isExpanded ? null : item.name)
-                        }
-                        className={`p-2.5 rounded-xl transition-colors cursor-pointer ${
-                          isWhiteNav
-                            ? 'text-slate-600 hover:bg-slate-100 hover:text-oxford'
-                            : 'text-white/80 hover:bg-white/15 hover:text-white'
-                        }`}
-                        aria-expanded={isExpanded}
-                        aria-label={`Toggle ${item.name} submenu`}
-                      >
-                        <ChevronDown
-                          className={`w-5 h-5 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180 text-cyan-accent' : ''
-                          }`}
-                        />
-                      </button>
-                    )}
-                  </div>
-
-                  {hasDropdown && isExpanded && (
-                    <div
-                      className={`pl-4 pr-1 py-1 space-y-1 border-l-2 ml-5 ${
-                        isWhiteNav ? 'border-cyan-accent/30 bg-slate-50/60 rounded-r-xl' : 'border-white/30 bg-white/5 rounded-r-xl'
-                      }`}
-                    >
-                      {item.dropdown?.map((sub) => {
-                        const isSubActive = pathname === sub.href || (sub.href !== '/' && pathname.startsWith(sub.href.split('#')[0]));
-                        return (
-                          <Link
-                            key={`mobile-${sub.name}-${sub.href}`}
-                            href={sub.href}
-                            scroll={true}
-                            onClick={(e) => handleNavClick(e, sub.href, true)}
-                            className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                              isSubActive
-                                ? 'text-cyan-accent font-bold bg-cyan-accent/10'
-                                : isWhiteNav
-                                ? 'text-slate-700 hover:text-cyan-accent hover:bg-white'
-                                : 'text-slate-200 hover:text-white hover:bg-white/10'
-                            }`}
-                          >
-                            {sub.name}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
       </div>
+      <dialog className="site-search" ref={search} aria-label="Search site" onClick={e => { if (e.target === e.currentTarget) close(); }}>
+        <div>
+          <div className="search-input">
+            <Search size={23} />
+            <input autoFocus aria-label="Search pages and programmes" placeholder="Search pages and programmes…"
+              value={query} onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') search.current?.querySelector('a')?.click(); }} />
+            <button className="icon-btn" aria-label="Close search" onClick={close}><X size={20}/></button>
+          </div>
+          <div className="search-results">
+            {destinations.map(link)}
+            {!destinations.length && <p>No matches. Try “faculty” or “courses”.</p>}
+          </div>
+        </div>
+      </dialog>
     </header>
   );
 }
