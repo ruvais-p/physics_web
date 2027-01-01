@@ -10,16 +10,16 @@ interface StaffCardProps {
 
 export default function StaffCard({ person }: StaffCardProps) {
   return (
-    <div className="render-lazy group staff-member-card flex flex-col h-full space-y-3 font-sans transition-all duration-300">
+    <div className="render-lazy group person-card staff-member-card">
       {/* Top Image */}
-      <div className="relative w-full aspect-square overflow-hidden rounded-3xl bg-slate-50 border border-slate-100/80 shadow-sm">
+      <div className="member-image">
         <Portrait src={person.image} name={person.name} />
       </div>
 
       {/* Card Details Body */}
-      <div className="flex-1 flex flex-col items-start text-left pt-1 space-y-1.5 w-full">
+      <div className="member-info space-y-1">
         {/* Name */}
-        <h3 className="text-lg sm:text-xl font-bold text-oxford transition-colors leading-snug group-hover:text-cyan-dark">
+        <h3 className="text-oxford transition-colors group-hover:text-cyan-dark">
           {person.name}
         </h3>
 
@@ -42,7 +42,7 @@ export default function StaffCard({ person }: StaffCardProps) {
             <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <a
               href={`mailto:${person.email}`}
-              className="text-cyan-dark hover:underline truncate"
+              className="text-cyan-dark hover:underline"
             >
               {person.email}
             </a>

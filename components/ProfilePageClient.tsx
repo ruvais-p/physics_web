@@ -445,7 +445,7 @@ export default function ProfilePageClient({ person }: { person: ProfilePerson | 
                 <h3 className="text-xl sm:text-2xl font-bold text-oxford font-serif">Research Scholars &amp; Ph.D. Students</h3>
 
                 {supervisedScholars.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  <div className="people-grid">
                     {supervisedScholars.map((sch) => {
                       const scholarPerson: Scholar = {
                         id: String(sch.id || sch.name),

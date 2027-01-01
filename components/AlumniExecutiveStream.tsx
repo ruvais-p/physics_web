@@ -22,7 +22,8 @@ export default function AlumniExecutiveStream({ initialExecutives = [] }: {
     const row = track.current;
     if (!row) return;
     const end = row.scrollWidth - row.clientWidth;
-    const next = row.scrollLeft + direction * ((row.firstElementChild?.clientWidth || 260) + 22);
+    const step = (row.firstElementChild?.getBoundingClientRect().width ?? 0) + parseFloat(getComputedStyle(row).columnGap);
+    const next = row.scrollLeft + direction * step;
     row.scrollTo({
       left: direction > 0 && row.scrollLeft >= end - 1 ? 0 : direction < 0 && row.scrollLeft <= 1 ? end : next,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
@@ -40,7 +41,7 @@ export default function AlumniExecutiveStream({ initialExecutives = [] }: {
       </div>
       <div className="member-track" ref={track} tabIndex={0}>
         {initialExecutives.map(member =>
-          <article key={member.id}>
+          <article key={member.id} className="person-card">
             <div className="member-image"><Portrait src={member.image} name={member.name} /></div>
             <div className="member-info">
               <span>{member.role}</span>

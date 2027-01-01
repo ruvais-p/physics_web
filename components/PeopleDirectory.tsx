@@ -23,7 +23,7 @@ export default function PeopleDirectory({ faculty = [], scholars = [], staffList
   const students = scholars.filter(match);
   const staff = staffList.filter(match);
   const count = teachers.length + students.length + staff.length;
-  const preview = !section && !term ? 3 : undefined;
+  const preview = !section && !term ? 4 : undefined;
 
   return (
     <div className="people-directory">
